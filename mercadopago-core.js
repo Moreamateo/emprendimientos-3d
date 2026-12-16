@@ -90,6 +90,28 @@
   }
   // Every pending movement whose suggestion is to skip it.
   const ignorable=(rows,data)=>pending(rows,data).filter(m=>suggest(m,data).action==='ignore');
-  root.MaRoMaMP={ACTIONS,OUT_ACTIONS,actionsFor,out,OPERATION,localDay,net,fee,pending,matches,suggest,apply,ignorable};
+  // Balance = saldo real cargado una vez + todo lo que entró y salió después.
+  function balance(rows,anchor){
+    if(!anchor || !Number.isFinite(Number(anchor.amount)) || !Date.parse(anchor.at))return null;
+    const from=Date.parse(anchor.at);let cents=Math.round(Number(anchor.amount)*100),count=0;
+    for(const m of rows){
+      if(!(Date.parse(m.date_approved || m.date_created)>from))continue;
+      const n=Math.round(net(m)*100);
+      cents+=out(m)?-n:n-Math.round(fee(m)*100);count++;
+    }
+    return {amount:cents/100,count,since:anchor.at};
+  }
+  // Registro automático: aplica la sugerencia a lo pendiente desde la fecha elegida.
+  function autoApply(next,rows,since){
+    if(!since)return 0;
+    let n=0;
+    for(const m of pending(rows,next)){
+      if(localDay(m)<since)continue;
+      const s=suggest(m,next);
+      apply(next,m,s.action,s.sale);n++;
+    }
+    return n;
+  }
+  root.MaRoMaMP={balance,autoApply,ACTIONS,OUT_ACTIONS,actionsFor,out,OPERATION,localDay,net,fee,pending,matches,suggest,apply,ignorable};
   if(typeof module!=='undefined')module.exports=root.MaRoMaMP;
 })(typeof globalThis!=='undefined'?globalThis:this);

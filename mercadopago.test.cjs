@@ -61,3 +61,18 @@ test('transferencia que hiciste se sugiere retiro y vincula un gasto cargado',()
   const s=MP.suggest(m,d);assert.equal(s.action,'linkExpense');
   MP.apply(d,m,'linkExpense',0);assert.equal(d.expenses.length,1);assert.equal(d.expenses[0].mpId,'333');
 });
+test('saldo: parte del ajuste y suma entradas netas de comisión y resta salidas',()=>{
+  const anchor={amount:1000,at:'2026-11-09T12:00:00.000-03:00'};
+  const rows=[mov({mp_id:'a',date_approved:'2026-11-09T11:00:00.000-03:00'}),mov({mp_id:'b'}),mov({mp_id:'c',direction:'out',amount:300,fee:0})];
+  const b=MP.balance(rows,anchor);
+  assert.equal(b.count,2);assert.equal(b.amount,1000+10000-761-300);
+  assert.equal(MP.balance(rows,null),null);
+});
+test('registro automático: solo desde la fecha, con la sugerencia y sin repetir',()=>{
+  const rows=[mov({mp_id:'old',date_approved:'2026-11-01T12:00:00.000-03:00'}),mov({mp_id:'v',operation_type:'money_transfer',fee:0}),mov({mp_id:'own',operation_type:'account_fund'}),mov({mp_id:'g',direction:'out',operation_type:'money_transfer',fee:0})];
+  const d=doc();
+  assert.equal(MP.autoApply(d,rows,'2026-11-05'),3);
+  assert.equal(d.sales.length,1);assert.deepEqual(d.mpIgnored,['own']);assert.equal(d.expenses[0].financeKind,'withdrawal');
+  assert.equal(MP.autoApply(d,rows,'2026-11-05'),0);
+  assert.equal(MP.pending(rows,d).length,1);
+});

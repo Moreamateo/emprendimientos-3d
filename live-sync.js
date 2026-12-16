@@ -72,6 +72,7 @@ function startLiveSync(){
       if(status==='SUBSCRIBED')requestLiveRead();
     });
   livePoll=setInterval(requestLiveRead,15000);
+  if(typeof mpStartBackground==='function')mpStartBackground();
 }
 function stopLiveSync(){
   liveGeneration++;clearInterval(livePoll);clearTimeout(liveTimer);livePoll=null;liveTimer=null;
@@ -79,6 +80,7 @@ function stopLiveSync(){
   resetPageDraft();remotePending=false;
   document.getElementById('live-sync-notice')?.remove();document.getElementById('live-connection-status')?.remove();
   stopPhotoCleanup();
+  if(typeof mpStopBackground==='function')mpStopBackground();
 }
 function autoSavedField(target){return cur==='fixed' || (cur==='calc' && target.id!=='profileName');}
 function trackPageDraft(e){

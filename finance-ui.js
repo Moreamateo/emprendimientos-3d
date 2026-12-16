@@ -20,6 +20,7 @@ function stats(){
       <div class="k">${fmt(v.bank)}<small>${v.unclassified?'Banco parcial: falta clasificar':'Saldo bancario calculado'}</small></div>
       <div class="k">${fmt(v.debt)}<small>Deuda neta registrada ${v.debt<0?'(revisar: cancelaciones mayores al préstamo)':''}</small></div>
     </div>
+    <div id="mp-balance"></div>
     <div class="card"><h3>Cómo se calcula tu ganancia</h3>
       <p>Ventas ${fmt(v.sales)} + otros ingresos y rendimientos ${fmt(v.extra)} − costos de ventas ${fmt(v.cost)} − gastos del período ${fmt(v.operating)} − pérdidas de producción ${fmt(v.productionLoss)} = <strong>${fmt(v.profit)}</strong>.</p>
       <p>${v.provisional?'Esta ganancia es provisional: faltan costos o movimientos por clasificar. Puede cambiar cuando completes esos datos.':'Este importe usa los costos y gastos que registraste.'} La ganancia no es dinero disponible para gastar: los préstamos y las compras de stock afectan el banco de otra manera.</p>
@@ -36,6 +37,7 @@ function stats(){
     <div class="card"><h3>Conciliar registros existentes</h3><p>Clasificá cada registro una sola vez. Si un préstamo o una compra ya aparece en Gastos e ingresos, editá ese registro; no crees otro. Para registrar nuevos préstamos, rendimientos o devoluciones usá Gastos e ingresos. Las ventas se registran en Ventas.</p><div id="finance-editor"></div>
     ${['sales','incomes','expenses'].map(group=>`<h3>${{sales:'Ventas',incomes:'Ingresos',expenses:'Pagos'}[group]}</h3>${get(group).map((r,i)=>`<p>${esc(r.date || 'Sin fecha')} · ${esc(r.name || r.description || r.desc || 'Sin concepto')} · ${money2(Number(group==='sales'?r.total:r.amount)||0)} · ${esc(MaRoMaFinance.kinds[group][group==='sales'?'sale':r.financeKind] || 'Sin clasificar')} · ${esc(r.financeKind==='production_loss'?'Sin movimiento de dinero':MaRoMaFinance.accounts[r.financeKind==='work'?'debt':r.settlement] || 'Medio sin clasificar')} <button class="s2" data-finance-group="${group}" data-finance-index="${i}">Clasificar</button></p>`).join('')}`).join('')}</div>`;
   document.querySelectorAll('[data-finance-group]').forEach(b=>b.onclick=()=>editFinance(b.dataset.financeGroup,Number(b.dataset.financeIndex)));
+  if(typeof renderMpBalance==='function')renderMpBalance();
 }
 function stockMovementHistory(){
   return `<details class="card"><summary>Historial de movimientos de stock</summary>${get('stockMovements').slice().reverse().map(r=>`<p>${esc(r.date)} · ${esc(get('stock').find(s=>s.id===r.stockId)?.name || r.stockName || 'Material retirado')} · ${esc({opening:'Alta de stock existente',purchase:'Compra',adjustment:'Ajuste de peso',remove:'Baja',production_loss:'Pérdida de producción',loss_reversal:'Reversión de pérdida',loss_recorded:'Pérdida con peso ajustado previamente'}[r.kind] || r.kind)} · ${esc(r.grams)} g${r.wasteGrams?` · desperdicio registrado: ${esc(r.wasteGrams)} g`:""}</p>`).join('') || '<p>Sin movimientos registrados desde esta actualización.</p>'}</details>`;
