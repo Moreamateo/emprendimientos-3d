@@ -49,6 +49,8 @@ Deno.serve(async (req) => {
 
     const me = await mp("/users/me", token);
     const rows: Record<string, unknown>[] = [];
+    // Resumen sin datos personales: cuántos devolvió MP y por qué se descartaron.
+    const seen = { total: 0, otherCollector: 0, status: {} as Record<string, number>, type: {} as Record<string, number> };
     for (let offset = 0; offset < MAX_ROWS; offset += PAGE) {
       const q = new URLSearchParams({
         sort: "date_created", criteria: "asc", range: "date_created",
@@ -57,8 +59,12 @@ Deno.serve(async (req) => {
       });
       const page = await mp("/v1/payments/search?" + q, token);
       for (const p of page.results ?? []) {
+        seen.total++;
+        seen.status[p.status] = (seen.status[p.status] ?? 0) + 1;
+        seen.type[p.operation_type] = (seen.type[p.operation_type] ?? 0) + 1;
         // Solo cobros donde vos sos quien recibe la plata.
-        if (String(p.collector_id) !== String(me.id) || !KEEP.has(p.status)) continue;
+        if (String(p.collector_id) !== String(me.id)) { seen.otherCollector++; continue; }
+        if (!KEEP.has(p.status)) continue;
         const fee = (p.fee_details ?? []).reduce((n: number, f: { amount?: number }) => n + (Number(f.amount) || 0), 0);
         const payer = [p.payer?.first_name, p.payer?.last_name].filter(Boolean).join(" ") || p.payer?.email || "";
         rows.push({
@@ -80,7 +86,8 @@ Deno.serve(async (req) => {
       const { error } = await admin.from("mp_movements").upsert(rows, { onConflict: "user_id,mp_id" });
       if (error) throw error;
     }
-    return json({ saved: rows.length, since: since.toISOString() });
+    const account = { testToken: token.startsWith("TEST-"), testUser: (me.tags ?? []).includes("test_user"), site: me.site_id };
+    return json({ saved: rows.length, since: since.toISOString(), seen, account });
   } catch (e) {
     return json({ error: (e as Error).message ?? String(e) }, 500);
   }
