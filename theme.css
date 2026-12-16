@@ -1,0 +1,125 @@
+/* Tema visual y animaciones. Se carga último: solo cambia el aspecto, no la lógica.
+   Colores y tiempos se ajustan en :root. Sin animaciones si el sistema pide menos movimiento. */
+:root {
+  --bg: #0b1020;
+  --card: rgba(20, 27, 52, 0.78);
+  --card2: #18213f;
+  --tx: #eef2ff;
+  --mu: #a5b0d0;
+  --bd: rgba(129, 140, 248, 0.18);
+  --ac: #8b5cf6;
+  --ac2: #06b6d4;
+  --ac-dim: rgba(139, 92, 246, 0.16);
+  --warm: #f59e0b;
+  --ok: #10b981;
+  --ok-dim: rgba(16, 185, 129, 0.15);
+  --grad: linear-gradient(135deg, var(--ac) 0%, var(--ac2) 100%);
+  --grad-warm: linear-gradient(135deg, #f472b6 0%, var(--warm) 100%);
+  --glow: 0 10px 30px -12px rgba(139, 92, 246, 0.55);
+  --radius: 16px;
+  --t-fast: 0.18s;
+  --t-med: 0.35s;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(139, 92, 246, 0.18), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(6, 182, 212, 0.14), transparent 60%),
+    radial-gradient(800px 500px at 50% 120%, rgba(245, 158, 11, 0.08), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Barra lateral */
+aside { background: rgba(10, 14, 30, 0.82); backdrop-filter: blur(12px); border-right-color: var(--bd); }
+aside h1 span, .auth-box h1 span {
+  background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+nav a { transition: background var(--t-fast) ease, color var(--t-fast) ease, transform var(--t-fast) var(--ease); }
+nav a:hover { transform: translateX(3px); background: rgba(139, 92, 246, 0.10); }
+nav a.on { background: var(--grad); color: #fff; box-shadow: var(--glow); }
+nav a .ico { transition: transform var(--t-med) var(--ease); }
+nav a:hover .ico { transform: scale(1.2) rotate(-6deg); }
+
+/* Títulos */
+h2 { background: linear-gradient(90deg, var(--tx), #c4b5fd 60%, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Tarjetas: aparecen escalonadas y se elevan al pasar el mouse */
+.card {
+  backdrop-filter: blur(10px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 30px -20px rgba(0, 0, 0, 0.8);
+  transition: transform var(--t-med) var(--ease), border-color var(--t-fast) ease, box-shadow var(--t-med) ease;
+}
+.card:hover { border-color: rgba(139, 92, 246, 0.45); transform: translateY(-2px); box-shadow: var(--glow); }
+#m > *, #m .card, #m .product-card, #m article { animation: riseIn var(--t-med) var(--ease) both; }
+#m > *:nth-child(2), #m .card:nth-child(2), #m article:nth-child(2) { animation-delay: 0.04s; }
+#m > *:nth-child(3), #m .card:nth-child(3), #m article:nth-child(3) { animation-delay: 0.08s; }
+#m > *:nth-child(4), #m .card:nth-child(4), #m article:nth-child(4) { animation-delay: 0.12s; }
+#m > *:nth-child(n+5), #m .card:nth-child(n+5), #m article:nth-child(n+5) { animation-delay: 0.16s; }
+@keyframes riseIn { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+
+/* Campos */
+input, select, textarea { transition: border-color var(--t-fast) ease, box-shadow var(--t-fast) ease; }
+input:focus, select:focus, textarea:focus { border-color: var(--ac) !important; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.25); outline: none; }
+
+/* Botones */
+button.p {
+  background: var(--grad); background-size: 160% 160%; box-shadow: var(--glow);
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) ease, background-position var(--t-med) ease, filter var(--t-fast);
+}
+button.p:hover { transform: translateY(-2px); background-position: 100% 0; filter: brightness(1.08); }
+button.p:active, button.s2:active, button.danger:active { transform: translateY(0) scale(0.97); }
+button.s2 { transition: transform var(--t-fast) var(--ease), border-color var(--t-fast), background var(--t-fast); }
+button.s2:hover { transform: translateY(-1px); border-color: var(--ac2); }
+button.danger { transition: transform var(--t-fast) var(--ease), filter var(--t-fast); }
+button:disabled { filter: grayscale(0.4); transform: none !important; }
+
+/* Números destacados */
+.k { background: linear-gradient(90deg, var(--tx), #c4b5fd); -webkit-background-clip: text; background-clip: text; }
+.k[style*="color"] { -webkit-text-fill-color: currentColor; }
+.k small { -webkit-text-fill-color: var(--mu); }
+.bx.total { background: var(--ac-dim); border-color: rgba(139, 92, 246, 0.5); }
+.bx.total small { color: #c4b5fd; }
+
+/* Gráfico: las barras crecen */
+.chart-bar { transform-origin: bottom; animation: growUp 0.7s var(--ease) both; }
+.chart-col:nth-child(2) .chart-bar { animation-delay: 0.05s; }
+.chart-col:nth-child(3) .chart-bar { animation-delay: 0.1s; }
+.chart-col:nth-child(4) .chart-bar { animation-delay: 0.15s; }
+.chart-col:nth-child(5) .chart-bar { animation-delay: 0.2s; }
+.chart-col:nth-child(6) .chart-bar { animation-delay: 0.25s; }
+.chart-bar.ing, .legend .ing { background: var(--grad) !important; }
+.chart-bar.gas, .legend .gas { background: var(--grad-warm) !important; }
+@keyframes growUp { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+/* Barras de progreso de stock */
+.progress-fill { transition: width 0.8s var(--ease); }
+
+/* Avisos */
+.toast { background: var(--grad); box-shadow: var(--glow); border-radius: 12px; transition: opacity var(--t-med) ease, transform var(--t-med) var(--ease); }
+
+/* Pantalla de inicio: fondo vivo */
+#auth-screen { background: var(--bg); overflow: hidden; }
+#auth-screen::before, #auth-screen::after {
+  content: ""; position: absolute; width: 520px; height: 520px; border-radius: 50%; filter: blur(80px); opacity: 0.45; pointer-events: none;
+  animation: drift 14s ease-in-out infinite alternate;
+}
+#auth-screen::before { background: var(--ac); top: -160px; left: -120px; }
+#auth-screen::after { background: var(--ac2); bottom: -180px; right: -140px; animation-delay: -7s; }
+@keyframes drift { from { transform: translate(0, 0) scale(1); } to { transform: translate(80px, 60px) scale(1.15); } }
+.auth-box { position: relative; z-index: 1; backdrop-filter: blur(14px); background: rgba(20, 27, 52, 0.72); animation: riseIn 0.6s var(--ease) both; }
+
+/* Barra de desplazamiento */
+* { scrollbar-color: rgba(139, 92, 246, 0.5) transparent; }
+
+/* Celular: la barra de usuario no se apretuja */
+@media (max-width: 768px) {
+  .user-bar { flex-wrap: wrap; gap: 4px 10px; font-size: 11px; line-height: 1.3; }
+  .user-bar > *:first-child { flex-basis: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav a.on { box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
