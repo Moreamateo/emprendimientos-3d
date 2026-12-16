@@ -1246,14 +1246,15 @@ function products() {
     </form>
     <p class="product-status" role="status" aria-live="polite"></p>
     <div class="product-grid">${rows.map((p,i) => {
-      const gain = Number(p.price || 0) - Number(p.cost || 0);
-      const margin = Number(p.price) > 0 ? (gain / Number(p.price) * 100).toFixed(1) + '%' : '—';
+      const gain = p.cost == null ? null : Number(p.price || 0) - Number(p.cost);
+      const margin = gain !== null && Number(p.price) > 0 ? (gain / Number(p.price) * 100).toFixed(1) + '%' : '—';
       return `<article class="product-card">
         <div class="product-photo" data-photo="${i}"><span aria-hidden="true">◇</span><small>${p.photoPath ? 'Cargando foto…' : 'Sin foto'}</small></div>
         <div class="product-body"><h3>${esc(p.name)}</h3>
-          <dl><div><dt>Costo</dt><dd>${money2(Number(p.cost || 0))}</dd></div>
+          ${p.source ? `<p class="product-margin">Creado desde un${p.source==='venta'?'a venta':' pedido'}${p.cost==null?' · cargale el costo':''}</p>` : ''}
+          <dl><div><dt>Costo</dt><dd>${p.cost==null ? 'Sin registrar' : money2(Number(p.cost))}</dd></div>
           <div><dt>Precio de venta</dt><dd>${money2(Number(p.price || 0))}</dd></div>
-          <div class="product-gain ${gain < 0 ? 'negative' : ''}"><dt>Ganancia</dt><dd>${money2(gain)}</dd></div></dl>
+          <div class="product-gain ${gain < 0 ? 'negative' : ''}"><dt>Ganancia</dt><dd>${gain === null ? 'Falta el costo' : money2(gain)}</dd></div></dl>
           <p class="product-margin">Margen sobre venta: ${margin}</p>
           <label class="product-upload">${p.photoPath ? 'Cambiar foto' : 'Agregar foto'}<input type="file" data-upload="${i}" accept="image/jpeg,image/png,image/webp" aria-label="Foto de ${esc(p.name)}"></label>
           ${p.photoPath ? `<button class="s2" data-remove-photo="${i}">Quitar foto</button>` : ''}
@@ -1268,6 +1269,8 @@ function products() {
     const f = e.currentTarget.elements;
     const name = f.namedItem('name').value.trim(), cost = Number(f.cost.value), price = Number(f.price.value);
     if (!name || !Number.isFinite(cost) || !Number.isFinite(price) || cost < 0 || price < 0) return;
+    const same = MaRoMaSales.findProduct(name, rows) || MaRoMaSales.similarProduct(name, rows);
+    if (same && !confirm(`Ya tenés un producto llamado "${same.name}". ¿Agregar "${name}" igual?`)) return;
     productChange({ newProduct: { name, cost, price }, file: f.photo.files[0] });
   };
   root.querySelectorAll('[data-upload]').forEach(input => input.onchange = () => {
@@ -2180,7 +2183,7 @@ async function commerceChange(change, message, refresh) {
     const result=await query.select('id');
     if(result.error)throw result.error;
     if(result.data?.length!==1)throw Error('No se confirmó el guardado. Recargá y reintentá.');
-    if(D===state && currentUser?.id===userId){initData(next);rememberCloud(D);resetPageDraft();refresh();toast(message);schedulePhotoCleanup();}
+    if(D===state && currentUser?.id===userId){initData(next);rememberCloud(D);resetPageDraft();refresh();toast(typeof message==='function'?message():message);schedulePhotoCleanup();}
   }catch(e){toast(e.message || 'No se pudo guardar. Reintentá.');}
   finally{commerceBusy=false;controls.forEach(el=>el.disabled=disabledBefore.get(el));}
 }
@@ -2188,8 +2191,8 @@ async function commerceChange(change, message, refresh) {
 
 function safeLogo(value){return typeof value==='string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : ''; }
 </script>
-<script src="orders.js?v=20261024-manual-2"></script>
-<script src="sales-core.js?v=20261216-8"></script>
+<script src="orders.js?v=20261216-9"></script>
+<script src="sales-core.js?v=20261216-9"></script>
 <script src="sales-ui.js?v=20261216-8"></script>
 <script src="sales-edit.js"></script>
 <script src="commerce-maintenance.js"></script>

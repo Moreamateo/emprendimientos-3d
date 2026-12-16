@@ -20,7 +20,7 @@
       const unitCost=known(line.unitCost)?r2(line.unitCost):null;
       let product=findProduct(name,products) || newProducts.find(p=>norm(p.name)===norm(name)) || null;
       if(!product && meta.saveProducts){
-        product={id:crypto.randomUUID(),name,price:r2(unitPrice),cost:unitCost};
+        product={id:crypto.randomUUID(),name,price:r2(unitPrice),cost:unitCost,source:'venta'};
         newProducts.push(product);
       }
       items.push({productId:product?.id || null,name,qty,unitPrice:r2(unitPrice),unitCost,photoPath:product?.photoPath || null,subtotal:r2(qty*unitPrice),snapshot:true});
@@ -32,6 +32,19 @@
     const sale={id:crypto.randomUUID(),settlement:meta.settlement || '',date:meta.date,client:String(meta.client || '').trim(),
       name:items.map(i=>i.qty>1?`${i.name} x${i.qty}`:i.name).join(', '),items,qty:items.reduce((n,i)=>n+i.qty,0),total,cost};
     return {sale,newProducts};
+  }
+  // Ítems escritos a mano (pedidos): crea en el catálogo los que no existen y les pone su productId.
+  function addMissingProducts(items,products,source){
+    const created=[];
+    for(const item of items){
+      const name=String(item.name || '').trim();
+      if(!name || (item.productId && products.some(p=>p.id===item.productId)))continue;
+      let p=findProduct(name,products);
+      if(!p){p={id:crypto.randomUUID(),name,price:r2(Number(item.unitPrice) || 0),cost:known(item.unitCost)?r2(item.unitCost):null,source};products.push(p);created.push(p);}
+      p.id ||= crypto.randomUUID();
+      item.productId=p.id;
+    }
+    return created;
   }
   // Historial: filtros por mes, cliente y producto, ordenado del más nuevo al más viejo.
   function filterSales(rows,{month='',client='',product=''}={}){
@@ -46,6 +59,6 @@
     const profit=r2(withCost.reduce((n,{s})=>n+Number(s.total)-Number(s.cost),0));
     return {list,total,profit,count:list.length,missingCost:list.length-withCost.length};
   }
-  root.MaRoMaSales={norm,findProduct,similarProduct,buildSale,filterSales};
+  root.MaRoMaSales={norm,findProduct,similarProduct,buildSale,addMissingProducts,filterSales};
   if(typeof module!=='undefined')module.exports=root.MaRoMaSales;
 })(typeof globalThis!=='undefined'?globalThis:this);

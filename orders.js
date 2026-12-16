@@ -62,6 +62,7 @@ function orderEditor(index) {
     <fieldset ${locked?'disabled':''}><legend>Productos y precio acordado</legend><div class="g"><label>Catálogo<select id="order-product"><option value="">Elegí un producto</option>${products.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select></label><button type="button" class="s2" id="order-add-item">Agregar producto</button></div><button type="button" class="p" id="order-add-manual">+ Agregar producto no registrado</button><p class="hint">Ingresá su nombre, cantidad y precio directamente en este pedido.</p><div id="order-items"></div>
     <label>Seña / total pagado (AR$)<input name="deposit" type="number" min="0" step="0.01" required value="${knownNumber(original?.deposit) ?? 0}"></label></fieldset>
     ${locked?'<p class="s">La venta ya está registrada: se conservan los importes y productos originales.</p>':''}
+    ${locked?'':'<label class="expense-check"><input type="checkbox" name="saveProducts" checked> Guardar los productos escritos a mano en el catálogo</label>'}
     <p id="order-total" aria-live="polite"></p><label>Notas / observaciones<textarea name="notes" maxlength="4000" rows="3">${esc(original?.notes || '')}</textarea></label>
     <div class="order-actions"><button class="p" type="submit">Guardar pedido</button><button class="s2" id="order-cancel" type="button">Cerrar</button></div></form>`;
   const form=$('#order-form'),f=form.elements;
@@ -94,6 +95,7 @@ function orderEditor(index) {
     if(!orderDateValid(date) || (deliveryDate && (!orderDateValid(deliveryDate)||deliveryDate<date)))return toast('Revisá las fechas: la entrega no puede ser anterior al pedido.');
     const value={...(original || {}),id:original?.id || crypto.randomUUID(),client:f.client.value.trim(),date,deliveryDate,status:f.status.value,notes:f.notes.value.trim(),items:items.map(i=>({...structuredClone(i),name:i.name.trim()})),total,deposit,updatedAt:new Date().toISOString()};
     if(locked){value.items=original.items;value.total=original.total;value.deposit=original.deposit;}
+    let message='Pedido guardado';
     await commerceChange(next=>{
       if(quoteIndex!==''){
         const q=next.quotes[Number(quoteIndex)];q.id ||= crypto.randomUUID();
@@ -102,8 +104,10 @@ function orderEditor(index) {
         const sale=next.sales.find(s=>s.quoteId===q.id);if(sale)value.saleId=sale.id;
         if(q.status==='Vendido' && !sale)throw Error('El presupuesto ya figura vendido. Cargá el pedido sin vincularlo para evitar duplicados.');
       }
+      const created=!locked && f.saveProducts?.checked?MaRoMaSales.addMissingProducts(value.items,next.products,'pedido'):[];
       if(original)next.orders[index]=value;else next.orders.push(value);
-    },'Pedido guardado',orders);
+      message=created.length?`Pedido guardado · ${created.length} producto${created.length>1?'s':''} nuevo${created.length>1?'s':''} en el catálogo`:'Pedido guardado';
+    },()=>message,orders);
   };
   drawItems();form.scrollIntoView({behavior:'smooth',block:'start'});f.client.focus();
 }

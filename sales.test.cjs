@@ -30,3 +30,10 @@ test('filtros por mes, cliente y producto, ordenado del más nuevo',()=>{
   assert.equal(S.filterSales(rows,{client:'libre'}).missingCost,1);
   assert.equal(S.filterSales(rows,{product:'llavero'}).count,2);
 });
+test('pedido con ítems a mano crea productos faltantes una vez y vincula los existentes',()=>{
+  const catalog=[{id:'p1',name:'Llavero Logo',price:1500,cost:400}];
+  const items=[{name:'Llavero logo',qty:1,unitPrice:1500},{name:'Cartel',qty:1,unitPrice:8000},{name:'cartel',qty:2,unitPrice:8000}];
+  const created=S.addMissingProducts(items,catalog,'pedido');
+  assert.equal(created.length,1);assert.equal(catalog.length,2);assert.equal(items[0].productId,'p1');
+  assert.equal(items[1].productId,items[2].productId);assert.equal(created[0].cost,null);assert.equal(created[0].source,'pedido');
+});
