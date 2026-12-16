@@ -1,16 +1,46 @@
 /* Pedidos desde la web: publica el catálogo visible y muestra la bandeja "Pedidos web nuevos". */
 const WEB_ORDER_PAGE='pedir.html';
-let webCatalogSent='';
+const CATALOG_BUCKET='catalog-photos';
+let webCatalogSent='',webCatalogBusy=false;
 function webCatalogItems(){
-  return get('products').filter(p=>p.public && p.name).map(p=>({id:String(p.id || p.name),name:String(p.name).slice(0,120),price:Number(p.price) || 0}));
+  return get('products').filter(p=>p.public && p.name).map(p=>({id:String(p.id || p.name),name:String(p.name).slice(0,120),price:Number(p.price) || 0,
+    photoPath:productPhotoPath(p.photoPath,currentUser?.id)?p.photoPath:null}));
+}
+// Nombre de la copia pública: mismo archivo que la foto privada, dentro de tu carpeta del bucket público.
+const catalogPhotoName=(uid,path)=>`${uid}/${path.split('/').pop()}`;
+// Copia al bucket público solo las fotos de las piezas visibles y borra las que ya no se muestran.
+async function syncCatalogPhotos(uid,items){
+  const wanted=new Set(items.filter(i=>i.photoPath).map(i=>catalogPhotoName(uid,i.photoPath)));
+  const {data:listed}=await sb.storage.from(CATALOG_BUCKET).list(uid,{limit:1000});
+  const have=new Set((listed || []).map(f=>`${uid}/${f.name}`));
+  for(const i of items){
+    if(!i.photoPath)continue;
+    const name=catalogPhotoName(uid,i.photoPath);
+    if(!have.has(name)){
+      try{
+        const {data:blob,error}=await sb.storage.from(PRODUCT_BUCKET).download(i.photoPath);
+        if(error)throw error;
+        const {error:upErr}=await sb.storage.from(CATALOG_BUCKET).upload(name,blob,{contentType:'image/jpeg',upsert:true,cacheControl:'86400'});
+        if(upErr)throw upErr;
+      }catch(_){i.photo=null;continue;}
+    }
+    i.photo=sb.storage.from(CATALOG_BUCKET).getPublicUrl(name).data.publicUrl;
+  }
+  const stale=[...have].filter(n=>!wanted.has(n));
+  if(stale.length)await sb.storage.from(CATALOG_BUCKET).remove(stale);
 }
 async function publishCatalog(force=false){
-  if(!currentUser || !cloudLoaded)return;
-  const items=webCatalogItems(),shop=String(D.cfg?.tallerName || 'Emprendimientos 3D').slice(0,80);
+  if(!currentUser || !cloudLoaded || webCatalogBusy)return;
+  const uid=currentUser.id,items=webCatalogItems(),shop=String(D.cfg?.tallerName || 'Emprendimientos 3D').slice(0,80);
   const key=JSON.stringify([shop,items]);
   if(!force && key===webCatalogSent)return;
-  const {error}=await sb.from('public_catalog').upsert({owner_id:currentUser.id,shop_name:shop,items,updated_at:new Date().toISOString()});
-  if(!error)webCatalogSent=key;
+  webCatalogBusy=true;
+  try{
+    await syncCatalogPhotos(uid,items);
+    const pub=items.map(({photoPath,...i})=>({...i,photo:i.photo || null}));
+    const {error}=await sb.from('public_catalog').upsert({owner_id:uid,shop_name:shop,items:pub,updated_at:new Date().toISOString()});
+    if(!error)webCatalogSent=key;
+  }finally{webCatalogBusy=false;}
 }
 function webOrderLink(){return new URL(WEB_ORDER_PAGE,location.href.split('#')[0]).href.replace(/\?.*$/,'');}
 async function renderWebOrders(){

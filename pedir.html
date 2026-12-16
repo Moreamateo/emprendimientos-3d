@@ -18,7 +18,10 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
   .item{border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;transition:border-color .2s,transform .2s}
   .item.on{border-color:var(--ac);transform:translateY(-2px)}
-  .item b{overflow-wrap:anywhere}.price{color:var(--ac2);font-weight:700}
+  .item b{overflow-wrap:anywhere}
+  .pic{aspect-ratio:4/3;margin:-14px -14px 0;border-radius:14px 14px 0 0;background:radial-gradient(ellipse at top,rgba(139,92,246,.25),#0e1430);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--ac);font-size:42px}
+  .pic img{width:100%;height:100%;object-fit:cover;transition:transform .4s}
+  .item:hover .pic img,.item.on .pic img{transform:scale(1.05)}.price{color:var(--ac2);font-weight:700}
   .qty{display:flex;gap:6px;align-items:center}.qty input{width:56px;text-align:center}
   label{display:block;color:var(--mu);font-size:14px;margin-bottom:12px}
   input,textarea{width:100%;margin-top:4px;padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:#0e1430;color:var(--tx);font:inherit}
@@ -42,6 +45,8 @@
 const OWNER = new URLSearchParams(location.search).get('t') || '87b9185c-de8f-4599-85cc-6bc77693a415';
 const sb = supabase.createClient('https://hhsexdgutclupjifhmbo.supabase.co', 'sb_publishable_OSkZj3WyHT1soZq0IP-moA_-ZWbIpay');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Solo se muestran fotos del bucket público del catálogo.
+const safePhoto = u => typeof u === 'string' && u.startsWith('https://hhsexdgutclupjifhmbo.supabase.co/storage/v1/object/public/catalog-photos/');
 const money = n => '$ ' + Number(n || 0).toLocaleString('es-AR', {maximumFractionDigits: 0});
 const app = document.getElementById('app');
 const started = Date.now();
@@ -54,7 +59,7 @@ const started = Date.now();
   if (!items.length) { app.innerHTML = '<p class="card">Por ahora no hay productos para pedir. Volvé a intentar más tarde.</p>'; return; }
   const qty = Object.fromEntries(items.map(i => [i.id, 0]));
   app.innerHTML = `<form id="f" class="card" novalidate>
-    <div class="grid">${items.map(i => `<div class="item" data-id="${esc(i.id)}"><b>${esc(i.name)}</b>${Number(i.price) > 0 ? `<span class="price">${money(i.price)} c/u</span>` : '<span class="price">Precio a consultar</span>'}
+    <div class="grid">${items.map(i => `<div class="item" data-id="${esc(i.id)}"><div class="pic">${safePhoto(i.photo) ? `<img src="${esc(i.photo)}" alt="${esc(i.name)}" loading="lazy" onerror="this.replaceWith('◇')">` : '◇'}</div><b>${esc(i.name)}</b>${Number(i.price) > 0 ? `<span class="price">${money(i.price)} c/u</span>` : '<span class="price">Precio a consultar</span>'}
       <div class="qty"><button type="button" data-d="-1" aria-label="Restar ${esc(i.name)}">−</button><input type="number" min="0" max="99" value="0" aria-label="Cantidad de ${esc(i.name)}"><button type="button" data-d="1" aria-label="Sumar ${esc(i.name)}">+</button></div></div>`).join('')}</div>
     <p id="sum" class="s" style="margin:14px 0"></p>
     <label>Tu nombre<input name="name" maxlength="80" required autocomplete="name"></label>
