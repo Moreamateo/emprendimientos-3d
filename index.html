@@ -725,7 +725,7 @@ button.danger:hover { background: #dc2626; transform: translateY(-1px); }
 
 </style>
 <link rel="stylesheet" href="orders.css?v=20261024-manual-2">
-<link rel="stylesheet" href="theme.css?v=20261216-5">
+<link rel="stylesheet" href="theme.css?v=20261216-8">
 </head>
 <body>
 <div id="auth-screen">
@@ -2184,52 +2184,13 @@ async function commerceChange(change, message, refresh) {
   }catch(e){toast(e.message || 'No se pudo guardar. Reintentá.');}
   finally{commerceBusy=false;controls.forEach(el=>el.disabled=disabledBefore.get(el));}
 }
-function sales(syncQuotes = true) {
-  const rows=get('sales'), products=get('products');
-  const clients=[...new Set([...rows,...get('quotes')].map(r=>r.client).filter(c=>typeof c==='string' && c))];
-  const photos=[];
-  $('#m').innerHTML=`<section id="sales-ui"><h2>Ventas</h2><p class="s">Historial de productos vendidos. Los importes guardados no cambian al editar el catálogo.</p>
-  <form class="card" id="sale-form"><div class="title">Nueva venta</div><div class="g">
-  <label>Producto<select name="product"><option value="">Venta manual</option>${products.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('')}</select></label>
-  <label>Nombre / detalle<input name="name" required maxlength="250"></label><label>Cliente<input name="client" list="sale-clients" maxlength="250" placeholder="Consumidor final"></label>
-  <datalist id="sale-clients">${clients.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>
-  <label>Fecha<input name="date" type="date" required value="${localDate()}"></label>
-  <label>Cantidad<input name="qty" type="number" min="1" step="1" value="1" required></label>
-  <label>Precio unitario (AR$)<input name="price" type="number" min="0" step="0.01" required></label>
-  <label>Costo unitario (AR$), si se conoce<input name="cost" type="number" min="0" step="0.01" placeholder="Sin registrar"></label></div>
-  ${financeFields('sales')}<p id="sale-total" aria-live="polite"></p><button class="p" style="margin-top:14px">Guardar venta</button></form>
-  <div id="quote-sync-review"></div><div id="sale-editor"></div>
-  <div class="product-grid">${rows.map((r,saleIndex)=>{
-    const items=recordItems(r),cost=knownNumber(r.cost),total=knownNumber(r.total);
-    return `<article class="product-card"><div class="product-body"><h3>${esc(r.name || r.desc || 'Venta')}</h3><p>${esc(r.client || 'Cliente sin registrar')} · ${esc(r.date || 'Fecha sin registrar')}</p>
-    ${items.map(item=>{
-      const reference=products.find(p=>item.productId && p.id===item.productId) || (!item.snapshot ? products.find(p=>p.name===item.name) : null);
-      const index=photos.push({name:item.name,photoPath:item.photoPath || (!item.snapshot ? reference?.photoPath : null)})-1;
-      return `<div class="product-photo" data-photo="${index}"><small>Sin foto disponible</small></div><h3>${esc(item.name)}</h3><p>Cantidad: ${item.qty} · Precio unitario: ${item.priceUnknown ? 'Sin registrar' : money2(item.unitPrice)}</p><p>Subtotal: ${item.priceUnknown ? 'Sin registrar' : money2(item.subtotal)}</p><p>Costo unitario: ${item.unitCost===null ? 'Sin registrar' : money2(item.unitCost)}</p><p>Ganancia del ítem: ${item.unitCost===null || item.priceUnknown ? 'Sin datos suficientes' : money2(roundMoney(item.subtotal-item.unitCost*item.qty))}</p>`;
-    }).join('')}
-    <dl><div><dt>Total vendido</dt><dd>${total===null?'Sin registrar':money2(total)}</dd></div><div><dt>Costo total</dt><dd>${cost===null?'Sin registrar':money2(cost)}</dd></div><div class="product-gain"><dt>Ganancia</dt><dd>${cost===null || total===null?'Pendiente de costo':money2(roundMoney(total-cost))}</dd></div></dl><button class="s2" data-edit-sale="${saleIndex}">Editar venta</button><button class="danger" data-delete-sale="${saleIndex}">Eliminar venta</button></div></article>`;
-  }).join('') || '<p>Todavía no hay ventas.</p>'}</div></section>`;
-  const form=$('#sale-form'),f=form.elements;
-  const total=()=>{$('#sale-total').textContent='Total: '+money2(roundMoney(Number(f.qty.value)*Number(f.price.value)));};
-  f.qty.oninput=total;f.price.oninput=total;
-  f.product.onchange=()=>{const p=products[Number(f.product.value)];if(f.product.value!=='' && p){f.namedItem('name').value=p.name || '';f.price.value=p.price ?? '';f.cost.value=p.cost ?? '';total();}};
-  form.onsubmit=async e=>{e.preventDefault();if(!form.reportValidity())return;
-    const p=f.product.value===''?null:products[Number(f.product.value)],item=snapshotItem(p,Number(f.qty.value),Number(f.price.value),f.namedItem('name').value.trim());
-    item.unitCost=knownNumber(f.cost.value);
-    if(!item.name || !validItem(item))return;
-    const sale={id:crypto.randomUUID(),settlement:f.settlement.value,date:f.date.value,client:f.client.value.trim(),name:item.name,items:[item],qty:item.qty,total:item.subtotal,cost:item.unitCost===null?null:roundMoney(item.unitCost*item.qty)};
-    await commerceChange(next=>next.sales.push(sale),'Venta guardada',sales);
-  };
-  document.querySelectorAll('#sales-ui [data-edit-sale]').forEach(b=>b.onclick=()=>editSale(Number(b.dataset.editSale)));
-  document.querySelectorAll('#sales-ui [data-delete-sale]').forEach(b=>b.onclick=()=>deleteSale(Number(b.dataset.deleteSale)));
-  loadProductPhotos($('#sales-ui'),photos,currentUser?.id);
-  quoteSyncReview();
-  if(syncQuotes)syncSoldQuotes();
-}
+// sales() vive en sales-ui.js (venta rápida e historial con filtros).
 
 function safeLogo(value){return typeof value==='string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : ''; }
 </script>
 <script src="orders.js?v=20261024-manual-2"></script>
+<script src="sales-core.js?v=20261216-8"></script>
+<script src="sales-ui.js?v=20261216-8"></script>
 <script src="sales-edit.js"></script>
 <script src="commerce-maintenance.js"></script>
 <script src="production-loss.js"></script>

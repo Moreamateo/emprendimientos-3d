@@ -123,3 +123,26 @@ button:disabled { filter: grayscale(0.4); transform: none !important; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Venta rápida e historial de ventas */
+.quick-sale .qty-box{display:flex;gap:6px;align-items:center}
+.quick-sale .qty-box input{text-align:center;min-width:0}
+.quick-sale .qty-box button{width:40px;padding:8px 0;flex:none;font-size:18px}
+.sale-cart{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}
+.sale-cart li{background:var(--card2,rgba(255,255,255,.04));border-radius:10px;padding:8px 12px}
+.sale-total{font-size:20px;margin:10px 0 0}
+.link-btn{background:none;border:0;color:var(--ac2,#06b6d4);padding:0;cursor:pointer;text-decoration:underline;font:inherit}
+.sale-list{display:grid;gap:10px}
+.sale-row{padding:0;overflow:hidden}
+.sale-row>summary{display:grid;grid-template-columns:96px 1fr auto;gap:12px;align-items:center;padding:14px 18px;cursor:pointer;list-style:none}
+.sale-row>summary::-webkit-details-marker{display:none}
+.sale-row>summary small{display:block;color:var(--mu);font-size:12px}
+.sale-date{color:var(--mu);font-size:13px}
+.sale-name{min-width:0;overflow-wrap:anywhere}
+.sale-amount{text-align:right;font-weight:700}
+.sale-amount .pos{color:var(--ok,#4ade80)}.sale-amount .neg{color:#f87171}
+.sale-detail{padding:0 18px 16px}
+.sale-item-line{display:grid;grid-template-columns:64px 1fr;gap:12px;align-items:center;margin:8px 0}
+.sale-item-line .product-photo{aspect-ratio:1;border-radius:10px;font-size:10px}
+#sale-summary{margin:14px 0 8px}
+@media (max-width:600px){.sale-row>summary{grid-template-columns:1fr auto}.sale-date{grid-column:1/-1}}
