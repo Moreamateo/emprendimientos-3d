@@ -155,3 +155,17 @@ button:disabled { filter: grayscale(0.4); transform: none !important; }
 .web-order small{display:block;color:var(--mu);font-size:12px}
 .web-order ul{margin:6px 0;padding-left:18px}
 @media (prefers-reduced-motion:reduce){.web-orders .badge{animation:none}}
+
+/* Estadísticas */
+.stats-month{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.delta{display:block;font-style:normal;font-size:12px;margin-top:6px;color:var(--mu)}
+.delta.up{color:var(--ok,#4ade80)}.delta.down{color:#f87171}
+.stats-ranks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.rank{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:12px 0}
+.rank b{overflow-wrap:anywhere}.rank small{grid-column:1/-1;color:var(--mu);font-size:12px}
+.rank-bar{grid-column:1/-1;height:6px;border-radius:999px;background:rgba(255,255,255,.06);position:relative;overflow:hidden}
+.rank-bar::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:inherit;background:linear-gradient(90deg,var(--ac),var(--ac2));animation:growX .9s cubic-bezier(.2,.8,.2,1) both}
+@keyframes growX{from{transform:scaleX(0);transform-origin:left}to{transform:scaleX(1);transform-origin:left}}
+.stats-more>summary{cursor:pointer;font-weight:600}
+.stats-more>.card{background:transparent;border:0;padding:12px 0 0;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.rank-bar::after{animation:none}}
