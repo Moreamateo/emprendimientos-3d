@@ -9,7 +9,7 @@
     loan:'Préstamo recibido',
     ignore:'No registrar'
   };
-  const OPERATION={regular_payment:'Pago',pos_payment:'Pago con QR / Point',money_transfer:'Transferencia',account_fund:'Ingreso de dinero',recurring_payment:'Suscripción',payment_addition:'Pago'};
+  const OPERATION={regular_payment:'Pago',pos_payment:'Pago con QR / Point',money_transfer:'Transferencia',account_fund:'Ingreso desde banco o billetera',partition_transfer:'Movimiento entre tus reservas',recurring_payment:'Suscripción',payment_addition:'Pago'};
   // Argentina local date of the movement.
   function localDay(m){
     const t=Date.parse(m.date_approved || m.date_created);
@@ -37,7 +37,8 @@
     if(net(m)<=0)return {action:'ignore',why:'Se devolvió completo.'};
     const found=matches(m,data);
     if(found.length)return {action:'link',sale:found[0].index,why:`Parece la venta "${found[0].s.name || 'sin nombre'}" del ${found[0].s.date}.`};
-    if(m.operation_type==='account_fund')return {action:'contribution',why:'Es un ingreso de dinero a tu cuenta.'};
+    if(m.operation_type==='partition_transfer')return {action:'ignore',why:'Es plata que moviste entre tus reservas de Mercado Pago: no es un ingreso.'};
+    if(m.operation_type==='account_fund')return {action:'ignore',why:'Entró desde un banco o billetera (por ejemplo tu Ualá) y Mercado Pago no dice quién la mandó. Si es plata tuya, no la registres. Si es un cliente, elegí Venta nueva.'};
     if(m.operation_type==='money_transfer')return {action:'sale',why:'Es una transferencia: revisá si es una venta o plata tuya.'};
     return {action:'sale',why:'Es un cobro a tu cuenta.'};
   }
@@ -63,6 +64,8 @@
     }
     if(fee(m)>0)next.expenses.push(feeExpense(m,date));
   }
-  root.MaRoMaMP={ACTIONS,OPERATION,localDay,net,fee,pending,matches,suggest,apply};
+  // Every pending movement whose suggestion is to skip it.
+  const ignorable=(rows,data)=>pending(rows,data).filter(m=>suggest(m,data).action==='ignore');
+  root.MaRoMaMP={ACTIONS,OPERATION,localDay,net,fee,pending,matches,suggest,apply,ignorable};
   if(typeof module!=='undefined')module.exports=root.MaRoMaMP;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -33,9 +33,13 @@ test('devolución completa se ignora y no crea comisión',()=>{
   const d=doc();MP.apply(d,m,'ignore');
   assert.deepEqual(d.mpIgnored,['111']);assert.equal(d.expenses.length,0);
 });
-test('ingreso de dinero propio es aporte, no ganancia',()=>{
+test('reservas e ingresos desde banco se sugieren no registrar',()=>{
+  assert.equal(MP.suggest(mov({operation_type:'partition_transfer'}),doc()).action,'ignore');
+  assert.equal(MP.suggest(mov({operation_type:'account_fund'}),doc()).action,'ignore');
+  assert.equal(MP.ignorable([mov({mp_id:'1',operation_type:'partition_transfer'}),mov({mp_id:'2',operation_type:'money_transfer'})],doc()).length,1);
+});
+test('plata propia elegida como aporte no es ganancia',()=>{
   const m=mov({operation_type:'account_fund',fee:0});
-  assert.equal(MP.suggest(m,doc()).action,'contribution');
   const d=doc();MP.apply(d,m,'contribution');
   const s=F.summarize(d);assert.equal(s.profit,0);assert.equal(s.bank,1000000);
 });

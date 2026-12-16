@@ -13,6 +13,7 @@ async function renderMercadoPago(){
   document.getElementById('mp-section').innerHTML=`<div class="card mp-card"><h3>Mercado Pago</h3>
     <p class="s">Cobros recibidos en tu cuenta de Mercado Pago. Revisá cada uno: nada se suma a tus ventas ni a Estadísticas hasta que lo confirmes. La comisión se registra sola como gasto.</p>
     <button class="p" id="mp-sync" ${mpBusy?'disabled':''}>${mpBusy?'Buscando…':'Traer movimientos nuevos'}</button>
+    ${MaRoMaMP.ignorable(mpRows,D).length?`<button class="s2" id="mp-skip">Descartar los ${MaRoMaMP.ignorable(mpRows,D).length} movimientos de plata propia</button>`:''}
     <p id="mp-status" aria-live="polite">${esc(mpMessage || (list.length?`${list.length} movimientos para revisar.`:'No hay movimientos pendientes de revisar.'))}</p>
     <div class="expense-grid">${list.map(m=>{
       const s=MaRoMaMP.suggest(m,D),found=MaRoMaMP.matches(m,D),net=MaRoMaMP.net(m),fee=MaRoMaMP.fee(m);
@@ -27,6 +28,7 @@ async function renderMercadoPago(){
         <div class="order-actions"><button class="p" data-mp-confirm="${esc(m.mp_id)}">Confirmar</button></div></article>`;
     }).join('')}</div></div>`;
   document.getElementById('mp-sync').onclick=mpSync;
+  const skip=document.getElementById('mp-skip');if(skip)skip.onclick=mpSkipSuggested;
   document.querySelectorAll('[data-mp-confirm]').forEach(b=>b.onclick=()=>mpConfirm(b.dataset.mpConfirm));
 }
 async function mpSync(){
@@ -48,4 +50,10 @@ async function mpConfirm(id){
   const [action,sale]=value.split(':');
   mpMessage='';
   await commerceChange(next=>MaRoMaMP.apply(next,m,action,Number(sale)),'Movimiento de Mercado Pago registrado',expenses);
+}
+async function mpSkipSuggested(){
+  const ids=MaRoMaMP.ignorable(mpRows || [],D).map(m=>String(m.mp_id));
+  if(!ids.length || !confirm(`¿Marcar ${ids.length} movimientos como "No registrar"? No se crea ninguna venta ni ingreso. Revisá antes que ninguno sea de un cliente.`))return;
+  mpMessage='';
+  await commerceChange(next=>{const done=new Set(next.mpIgnored || []);(next.mpIgnored ||= []).push(...ids.filter(id=>!done.has(id)));},`${ids.length} movimientos marcados como "No registrar"`,expenses);
 }
