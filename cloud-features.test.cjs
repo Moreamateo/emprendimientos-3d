@@ -20,7 +20,7 @@ function app(){
   },removeChannel:c=>removed.push(c),rpc:async()=>responses.shift(),storage:{from:()=>({remove:async paths=>{deleted.push(paths);return {error:null};}})}};
   const context=vm.createContext({console,structuredClone,crypto:require('node:crypto').webcrypto,document,location:{hash:'',pathname:'/',search:''},history:{},supabase:{createClient:()=>sb},window:{addEventListener(){}},setTimeout:()=>1,clearTimeout(){},setInterval:()=>2,clearInterval(){},confirm:()=>true});
   const run=code=>vm.runInContext(code,context);
-  for(const file of ['cloud-tools.js','navigation.js'])run(fs.readFileSync(file,'utf8'));
+  for(const file of ['cloud-tools.js','navigation.js','calc-core.js'])run(fs.readFileSync(file,'utf8'));
   const html=fs.readFileSync('index.html','utf8');
   for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))run(match[1]);
   for(const file of ['live-sync.js','photo-cleanup.js'])run(fs.readFileSync(file,'utf8'));
@@ -50,11 +50,11 @@ test('shared wear preserves explicit zero and old settings; recursively finds du
   const refs=tools.photoReferences({products:[{photoPath:'a/x.jpg'},{photoPath:'a/x.jpg'}],sales:[{items:[{photoPath:'a/old.jpg'}]}],orders:[{items:[{photoPath:'a/order.jpg'}]}]});
   assert.deepEqual([...refs].sort(),['a/old.jpg','a/order.jpg','a/x.jpg']);
 });
-test('calculator applies error reserve before multiplier; zero error preserves old formula',()=>{
+test('calculator: failure rate on printing costs, multiplier per unit rounded to $100',()=>{
   const a=app();
   const v="{g:100,pk:1000,w:100,h:2,kwh:50,wear:10,laborRate:20,laborHours:1,ins:10,qty:2,mult:3,err:10}";
   const result=plain(a.run(`calculate3D(${v})`));
-  assert.equal(result.base,160);assert.equal(result.contingency,16);assert.equal(result.all,176);assert.equal(result.price,528);assert.equal(result.unit,88);
+  assert.equal(result.base,160);assert.equal(result.contingency,13);assert.equal(result.all,173);assert.equal(result.unit,86.5);assert.equal(result.unitPrice,300);assert.equal(result.price,600);
   assert.equal(a.run(`calculate3D({...${v},err:0}).all`),160);
   assert.equal(a.run('normalizeData({cfg:{wear:12.5}}).cfg.wear'),12.5);
   assert.equal(a.run('normalizeData({cfg:{parts:120,life:6}}).cfg.wear'),20);
@@ -97,6 +97,6 @@ test('cleanup preserves snapshot photos, duplicates, and foreign paths; retries 
 });
 test('all application scripts parse together without changing existing business modules',()=>{
   const html=fs.readFileSync('index.html','utf8');
-  for(const file of [...html.matchAll(/<script src="([^"h][^"]*)"><\/script>/g)].map(m=>m[1]))new vm.Script(fs.readFileSync(file,'utf8'),{filename:file});
+  for(const file of [...html.matchAll(/<script src="([^"h][^"]*)"><\/script>/g)].map(m=>m[1].split('?')[0]))new vm.Script(fs.readFileSync(file,'utf8'),{filename:file});
   for(const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 });

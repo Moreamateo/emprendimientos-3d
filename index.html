@@ -763,6 +763,7 @@ button.danger:hover { background: #dc2626; transform: translateY(-1px); }
 
 <script src="cloud-tools.js"></script>
 <script src="navigation.js"></script>
+<script src="calc-core.js?v=20261216-6"></script>
 <script>
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
@@ -867,7 +868,7 @@ function normalizeData(raw) {
   const D = structuredClone(raw || {});
   D.cfg = Object.assign({
     pk: 25000, kwh: 50, model: 'Otro / Personalizado', w: 220,
-    life: 4320, parts: 150000, machineCost: 855250, err: 5, rec: 30, mult: 4,
+    life: 4320, parts: 150000, machineCost: 855250, err: 5, rec: 30, mult: 2,
     tallerName: '',
     aliasPago: '', cuentaNombre: '', cuit: '', direccion: '', telefono: '', email: ''
   }, D.cfg || {});
@@ -1347,21 +1348,7 @@ function crud(k) {
 }
 
 /* ========== CALCULADORA ========== */
-// Pure calculation: weight/time/extras describe the whole batch; quantity divides it.
-function calculate3D(v) {
-  const n = k => Math.max(0, Number(v[k]) || 0);
-  const hours = n('h') + n('min') / 60;
-  const mat = n('g') / 1000 * n('pk');
-  const luz = n('w') / 1000 * hours * n('kwh');
-  const des = n('wear') * hours;
-  const labor = n('laborRate') * n('laborHours');
-  const ins = n('ins');
-  const base = mat + luz + des + labor + ins;
-  const contingency = base * n('err') / 100;
-  const all = base + contingency;
-  const qty = Math.max(1, Math.floor(n('qty')));
-  return { mat, luz, des, labor, ins, base, contingency, cost:all, all, price:all*n('mult'), unit:all/qty, qty };
-}
+// calculate3D vive en calc-core.js (fórmula con pruebas).
 
 function calc() {
   const C = D.cfg;
@@ -1370,7 +1357,7 @@ function calc() {
   const defaults = { material:'PLA', g:50, h:2, min:30, pk:C.pk ?? 25000,
     kwh:C.kwh ?? 50, w:C.w ?? 220, machineCost:C.machineCost ?? 855250,
     wear:CloudTools.wear(C), err:C.err ?? 5,
-    laborRate:C.laborRate ?? 0, laborHours:0, ins:0, qty:1, mult:C.mult ?? 4,
+    laborRate:C.laborRate ?? 0, laborHours:0, ins:0, qty:1, mult:C.mult ?? Calc3D.DEFAULT_MULT,
     model:C.model ?? 'Otro / Personalizado', qd:'', qc:'' };
   const V = { ...defaults, ...draft };
   // Shared settings may have been edited in Gastos fijos or loaded from a profile.
@@ -1409,8 +1396,8 @@ function calc() {
         <p class="calc-note">La mano de obra se calcula aparte: horas de trabajo por valor por hora. Ese resultado se suma al costo total.</p>
       </section>
       <section class="card"><div class="title"><span class="section-icon" style="color:#60a5fa">▥</span>Ajustes Finales</div>
-        <div class="g"><label>Margen de ganancia ${help('Multiplica el costo total, incluidos mano de obra y extras.')}<select id="marginPreset">${[2,2.5,3,3.5,4,5].map(m=>`<option value="${m}" ${+V.mult===m?'selected':''}>x${m}${m===4?' - Estándar':''}</option>`).join('')}<option value="custom" ${![2,2.5,3,3.5,4,5].includes(+V.mult)?'selected':''}>Personalizado</option></select></label>${field('qty','Cantidad de piezas')}${field('err','Margen de error','%','Reserva sobre material, energía, desgaste, mano de obra y extras.')}</div>
-        <label id="customMargin" ${[2,2.5,3,3.5,4,5].includes(+V.mult)?'hidden':''}>Multiplicador personalizado<input id="cm" type="number" min="0" step="any" value="${esc(V.mult)}"></label>
+        <div class="g"><label>Margen de ganancia ${help('Multiplica el costo total. Lo habitual en venta directa es x1,5 a x2; x2,5 o más para piezas personalizadas o urgentes.')}<select id="marginPreset">${Calc3D.MARGINS.map(m=>`<option value="${m}" ${+V.mult===m?'selected':''}>x${String(m).replace('.',',')}${m===Calc3D.DEFAULT_MULT?' - Estándar':''}</option>`).join('')}<option value="custom" ${!Calc3D.MARGINS.includes(+V.mult)?'selected':''}>Personalizado</option></select></label>${field('qty','Cantidad de piezas')}${field('err','Tasa de fallas','%','Parte de las impresiones que sale mal y hay que repetir. Se suma a material, luz y desgaste. Lo habitual: 5 a 10 %, 15 % en impresiones de más de 12 h.')}</div>
+        <label id="customMargin" ${Calc3D.MARGINS.includes(+V.mult)?'hidden':''}>Multiplicador personalizado<input id="cm" type="number" min="0" step="any" value="${esc(V.mult)}"></label>
         <p class="calc-note">La cantidad de piezas se usa solo para dividir el costo total y mostrar el costo por unidad.</p>
       </section>
       <details class="card"><summary>Perfiles guardados</summary><div class="profile-bar"><select id="profileSel"><option value="">— Nuevo perfil —</option>${profileOpts}</select><input id="profileName" placeholder="Nombre del perfil"></div><button class="p" id="saveProfile">💾 Guardar perfil</button></details>
@@ -1430,7 +1417,7 @@ function calc() {
     const v=read(), r=calculate3D(v);
     const currency=n=>'$ '+n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
     const row=(name,value,cls='')=>`<div class="rw ${cls}"><span>${name}</span><b>${currency(value)}</b></div>`;
-    $('#rv').innerHTML=row('Costo de material:',r.mat)+row('Electricidad:',r.luz)+row('Amortización / desgaste:',r.des)+row('Mano de obra:',r.labor,'labor')+row('Extras:',r.ins)+'<hr>'+row('Reserva por margen de error:',r.contingency)+row('Costo total:',r.all)+`<div class="sale-box">Venta sugerida<strong>${currency(r.price)}</strong></div><div class="summary-mini"><div><small>Costo por unidad</small><b>${currency(r.unit)}</b></div><div><small>Margen aplicado</small><b>x${v.mult}</b></div></div>`;
+    $('#rv').innerHTML=row('Costo de material:',r.mat)+row('Electricidad:',r.luz)+row('Amortización / desgaste:',r.des)+row('Mano de obra:',r.labor,'labor')+row('Extras:',r.ins)+'<hr>'+row('Reserva por fallas:',r.contingency)+row('Costo total:',r.all)+`<div class="sale-box">Venta sugerida${r.qty>1?' por unidad':''}<strong>${currency(r.unitPrice)}</strong></div><div class="summary-mini">${r.qty>1?`<div><small>Total ${r.qty} piezas</small><b>${currency(r.price)}</b></div>`:''}<div><small>Costo por unidad</small><b>${currency(r.unit)}</b></div><div><small>Ganancia</small><b>${currency(r.profit)}</b></div><div><small>Margen aplicado</small><b>x${String(v.mult).replace('.',',')}</b></div></div><p class="calc-note">Precio redondeado hacia arriba a ${'$'}${Calc3D.ROUND_TO} por unidad.</p>`;
     window.__lastCalc=r;
   };
   const commit = key => {
@@ -1495,11 +1482,12 @@ function calc() {
   };
 
   $('#sp').onclick = () => {
-    const { price, all } = window.__lastCalc || { price: 0, all: 0 };
+    // Un producto es una unidad: costo y precio por pieza.
+    const { unitPrice = 0, unit = 0 } = window.__lastCalc || {};
     get('products').push({
       name: $('#qd').value || 'Pieza',
-      cost: Math.round(all * 100) / 100,
-      price: Math.round(price * 100) / 100
+      cost: Math.round(unit * 100) / 100,
+      price: Math.round(unitPrice * 100) / 100
     });
     save();
     toast('Producto guardado');
@@ -1514,7 +1502,7 @@ function calc() {
       client: $('#qc').value || 'Sin cliente',
       desc: $('#qd').value || 'Pieza',
       qty,
-      unitPrice: price / qty,
+      unitPrice: window.__lastCalc?.unitPrice ?? price / qty,
       cost: Number.isFinite(cost) ? cost : null,
       total: Math.round(price * 100) / 100,
       status: 'Pendiente'
@@ -2101,7 +2089,7 @@ function fixed() {
         ${inp(['parts','Costo de repuestos (ARS)'])}
         ${inp(['machineCost','Costo de la impresora (ARS)'])}
         ${inp(['wear','Desgaste por hora (ARS/h), compartido con calculadora'])}
-        ${inp(['err','Margen de error (%)'])}
+        ${inp(['err','Tasa de fallas (%)'])}
       </div>
       <p class="s" style="margin:14px 0 0">Desgaste por hora de impresión: <b id="dp">${money2(CloudTools.wear(C))}</b></p>
       <p class="s">El desgaste por hora es el mismo en ambas secciones. Editar repuestos o vida útil lo calcula como repuestos ÷ vida útil; editar el costo de la impresora usa costo × 1,20 ÷ 3.000. También podés ajustarlo manualmente. El margen de error agrega una reserva al costo de los cálculos nuevos.</p>
