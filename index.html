@@ -741,9 +741,7 @@ button.danger:hover { background: #dc2626; transform: translateY(-1px); }
       </div>
     </label>
     <button class="p" id="auth-btn">Iniciar sesión</button>
-    <div class="switch" id="auth-switch">
-      ¿No tenés cuenta? <a id="auth-toggle">Registrate</a>
-    </div>
+    <div class="switch" id="auth-switch">Acceso privado del taller.</div>
   </div>
 </div>
 
@@ -947,20 +945,10 @@ function hideAuthError() {
   $('#auth-error').classList.remove('show');
 }
 
+// Web privada de un solo usuario: no hay registro público.
 function updateAuthUI() {
-  const isLogin = authMode === 'login';
-  $('#auth-sub').textContent = isLogin
-    ? 'Iniciá sesión para sincronizar tus datos'
-    : 'Creá tu cuenta (gratis)';
-  $('#auth-btn').textContent = isLogin ? 'Iniciar sesión' : 'Registrarme';
-  $('#auth-switch').innerHTML = isLogin
-    ? '¿No tenés cuenta? <a id="auth-toggle">Registrate</a>'
-    : '¿Ya tenés cuenta? <a id="auth-toggle">Iniciá sesión</a>';
-  $('#auth-toggle').onclick = () => {
-    authMode = isLogin ? 'register' : 'login';
-    hideAuthError();
-    updateAuthUI();
-  };
+  $('#auth-sub').textContent = 'Iniciá sesión para entrar a tu taller';
+  $('#auth-btn').textContent = 'Iniciar sesión';
 }
 
 async function loadCloudData() {
@@ -1054,23 +1042,9 @@ $('#auth-btn').onclick = async () => {
   $('#auth-btn').textContent = 'Espere...';
 
   try {
-    if (authMode === 'login') {
-      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
-      if (error) throw error;
-      currentUser = data.user;
-    } else {
-      const { data, error } = await sb.auth.signUp({ email, password: pass });
-      if (error) throw error;
-      currentUser = data.user;
-      if (data.session) {
-        // auto logged in
-      } else {
-        showAuthError('Revisá tu email para confirmar la cuenta (o desactivá confirmación en Supabase)');
-        $('#auth-btn').disabled = false;
-        updateAuthUI();
-        return;
-      }
-    }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+    if (error) throw error;
+    currentUser = data.user;
     await enterApp();
   } catch (e) {
     showAuthError(e.message || 'Error de autenticación');
