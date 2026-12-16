@@ -725,7 +725,7 @@ button.danger:hover { background: #dc2626; transform: translateY(-1px); }
 
 </style>
 <link rel="stylesheet" href="orders.css?v=20261024-manual-2">
-<link rel="stylesheet" href="theme.css?v=20261216-8">
+<link rel="stylesheet" href="theme.css?v=20261216-10">
 </head>
 <body>
 <div id="auth-screen">
@@ -1258,6 +1258,7 @@ function products() {
           <p class="product-margin">Margen sobre venta: ${margin}</p>
           <label class="product-upload">${p.photoPath ? 'Cambiar foto' : 'Agregar foto'}<input type="file" data-upload="${i}" accept="image/jpeg,image/png,image/webp" aria-label="Foto de ${esc(p.name)}"></label>
           ${p.photoPath ? `<button class="s2" data-remove-photo="${i}">Quitar foto</button>` : ''}
+          <label class="expense-check"><input type="checkbox" data-public="${i}" ${p.public ? 'checked' : ''}> Visible para clientes (pedidos web)</label>
           <button type="button" class="s2" data-edit-product="${i}">Editar nombre y valores</button><button type="button" class="s2" data-copy-product="${i}">Duplicar producto</button>
           <button type="button" class="danger product-delete" data-delete-product="${i}" aria-label="Eliminar producto: ${esc(p.name)}">Eliminar producto</button>
         </div></article>`;
@@ -1278,6 +1279,15 @@ function products() {
     if (file) productChange({ row: rows[Number(input.dataset.upload)], file });
   });
   root.querySelectorAll('[data-remove-photo]').forEach(b => b.onclick = () => productChange({ row: rows[Number(b.dataset.removePhoto)], removePhoto: true }));
+  root.querySelectorAll('[data-public]').forEach(input => input.onchange = async () => {
+    const i = Number(input.dataset.public), on = input.checked, name = rows[i]?.name;
+    await commerceChange(next => {
+      const p = next.products[i];
+      if (!p || p.name !== name) throw Error('El catálogo cambió. Volvé a intentarlo.');
+      p.id ||= crypto.randomUUID(); p.public = on;
+    }, on ? 'Ahora se puede pedir desde la web' : 'Ya no aparece en la web', products);
+    if (typeof publishCatalog === 'function') publishCatalog();
+  });
   root.querySelectorAll('[data-delete-product]').forEach(b => b.onclick = () => {
     if(productBusy || commerceBusy || navigationBusy)return;
     const row=rows[Number(b.dataset.deleteProduct)];
@@ -2191,9 +2201,10 @@ async function commerceChange(change, message, refresh) {
 
 function safeLogo(value){return typeof value==='string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : ''; }
 </script>
-<script src="orders.js?v=20261216-9"></script>
+<script src="orders.js?v=20261216-10"></script>
 <script src="sales-core.js?v=20261216-9"></script>
 <script src="sales-ui.js?v=20261216-8"></script>
+<script src="web-orders.js?v=20261216-10"></script>
 <script src="sales-edit.js"></script>
 <script src="commerce-maintenance.js"></script>
 <script src="production-loss.js"></script>

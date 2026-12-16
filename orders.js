@@ -11,7 +11,7 @@ function orders() {
   const counts=Object.fromEntries(ORDER_STATES.map(s=>[s,rows.filter(o=>orderState(o)===s).length]));
   const states=[...new Set([...ORDER_STATES,...rows.map(orderState)])];
   $('#m').innerHTML=`<section id="orders-ui"><h2>Pedidos</h2><p class="s">De la idea a la entrega. Los pedidos y las señas no se suman al balance de ventas.</p>
-    <button class="p" id="order-new">+ Nuevo pedido</button><div id="order-editor"></div>
+    <div id="web-orders"></div><button class="p" id="order-new">+ Nuevo pedido</button><div id="order-editor"></div>
     <div class="order-counts">${ORDER_STATES.map((s,i)=>`<span class="order-badge state-${i}">${esc(s)} <strong>${counts[s]}</strong></span>`).join('')}</div>
     <div class="card g"><label>Buscar cliente o producto<input id="order-search" type="search" value="${esc(orderFilters.search)}" placeholder="Nombre del cliente o producto"></label>
     <label>Estado<select id="order-filter"><option value="">Todos (${rows.length})</option>${states.map(s=>`<option ${orderFilters.state===s?'selected':''}>${esc(s)}</option>`).join('')}</select></label>
@@ -45,6 +45,7 @@ function orders() {
   $('#order-filter').onchange=e=>{orderFilters.state=e.target.value;draw();};
   $('#order-sort').onchange=e=>{orderFilters.sort=e.target.value;draw();};
   $('#order-new').onclick=()=>orderEditor();draw();
+  if(typeof renderWebOrders==='function')renderWebOrders();
 }
 function changeOrderState(index,status) {
   return commerceChange(next=>{const o=next.orders[index];o.id ||= crypto.randomUUID();o.status=status;o.updatedAt=new Date().toISOString();},'Estado actualizado',orders);

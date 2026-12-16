@@ -146,3 +146,12 @@ button:disabled { filter: grayscale(0.4); transform: none !important; }
 .sale-item-line .product-photo{aspect-ratio:1;border-radius:10px;font-size:10px}
 #sale-summary{margin:14px 0 8px}
 @media (max-width:600px){.sale-row>summary{grid-template-columns:1fr auto}.sale-date{grid-column:1/-1}}
+
+/* Pedidos web */
+.web-orders>summary{cursor:pointer;font-weight:700}
+.web-orders .badge{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;background:linear-gradient(90deg,var(--ac),var(--ac2));color:#fff;font-size:13px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+.web-order{border-top:1px solid var(--bd);padding:12px 0}
+.web-order small{display:block;color:var(--mu);font-size:12px}
+.web-order ul{margin:6px 0;padding-left:18px}
+@media (prefers-reduced-motion:reduce){.web-orders .badge{animation:none}}
