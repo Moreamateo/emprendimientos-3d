@@ -1,0 +1,44 @@
+const test=require('node:test'),assert=require('node:assert');
+const MP=require('./mercadopago-core.js'),F=require('./finance.js');
+const mov=(o={})=>({mp_id:'111',date_created:'2026-11-09T15:00:00.000-03:00',date_approved:'2026-11-09T15:00:05.000-03:00',status:'approved',operation_type:'regular_payment',description:'Funko',payer:'Santi',amount:10000,refunded:0,fee:761,...o});
+const doc=()=>({sales:[],incomes:[],expenses:[]});
+
+test('fecha local de Argentina',()=>{
+  assert.equal(MP.localDay(mov({date_approved:'2026-11-10T01:30:00.000Z'})),'2026-11-09');
+});
+test('venta nueva con comisión cuadra el banco',()=>{
+  const d=doc();MP.apply(d,mov(),'sale');
+  assert.equal(d.sales.length,1);assert.equal(d.sales[0].total,10000);assert.equal(d.sales[0].mpId,'111');
+  assert.equal(d.expenses[0].amount,761);assert.equal(d.expenses[0].mpId,'111:fee');
+  const s=F.summarize(d);assert.equal(s.bank,(10000-761)*100);assert.equal(s.unclassified,0);
+});
+test('no se registra dos veces',()=>{
+  const d=doc();MP.apply(d,mov(),'sale');
+  assert.throws(()=>MP.apply(d,mov(),'operating'),/ya fue registrado/);
+  assert.equal(MP.pending([mov()],d).length,0);
+});
+test('sugiere vincular una venta cargada a mano',()=>{
+  const d=doc();d.sales.push({name:'Funko 9.99cm',date:'2026-11-08',total:10000,settlement:'bank'});
+  const s=MP.suggest(mov(),d);assert.equal(s.action,'link');assert.equal(s.sale,0);
+  MP.apply(d,mov(),'link',0);
+  assert.equal(d.sales.length,1);assert.equal(d.sales[0].mpId,'111');assert.equal(d.expenses.length,1);
+});
+test('no sugiere ventas lejanas o de otro importe',()=>{
+  const d=doc();d.sales.push({date:'2026-10-01',total:10000},{date:'2026-11-09',total:9999});
+  assert.equal(MP.suggest(mov(),d).action,'sale');
+});
+test('devolución completa se ignora y no crea comisión',()=>{
+  const m=mov({status:'refunded',refunded:10000});
+  assert.equal(MP.suggest(m,doc()).action,'ignore');
+  const d=doc();MP.apply(d,m,'ignore');
+  assert.deepEqual(d.mpIgnored,['111']);assert.equal(d.expenses.length,0);
+});
+test('ingreso de dinero propio es aporte, no ganancia',()=>{
+  const m=mov({operation_type:'account_fund',fee:0});
+  assert.equal(MP.suggest(m,doc()).action,'contribution');
+  const d=doc();MP.apply(d,m,'contribution');
+  const s=F.summarize(d);assert.equal(s.profit,0);assert.equal(s.bank,1000000);
+});
+test('acción inválida no modifica nada',()=>{
+  const d=doc();assert.throws(()=>MP.apply(d,mov(),'otra'));assert.deepEqual(d,doc());
+});

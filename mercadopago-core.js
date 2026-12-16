@@ -1,0 +1,68 @@
+/* Mercado Pago: pure helpers (classification, pending list, records). No DOM, no network. */
+(function(root){
+  const r2=n=>Math.round((Number(n)+Number.EPSILON)*100)/100;
+  const ACTIONS={
+    sale:'Venta nueva',
+    link:'Ya la cargué como venta',
+    operating:'Ingreso por actividad',
+    contribution:'Plata mía (aporte de capital)',
+    loan:'Préstamo recibido',
+    ignore:'No registrar'
+  };
+  const OPERATION={regular_payment:'Pago',pos_payment:'Pago con QR / Point',money_transfer:'Transferencia',account_fund:'Ingreso de dinero',recurring_payment:'Suscripción',payment_addition:'Pago'};
+  // Argentina local date of the movement.
+  function localDay(m){
+    const t=Date.parse(m.date_approved || m.date_created);
+    if(!Number.isFinite(t))return '';
+    return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'}).format(t);
+  }
+  const net=m=>r2((Number(m.amount)||0)-(Number(m.refunded)||0));
+  const fee=m=>net(m)>0?r2(Number(m.fee)||0):0;
+  function used(data){
+    const ids=new Set((data.mpIgnored || []).map(String));
+    for(const g of ['sales','incomes','expenses'])for(const row of data[g] || [])if(row.mpId)ids.add(String(row.mpId));
+    return ids;
+  }
+  function pending(rows,data){
+    const done=used(data);
+    return rows.filter(m=>!done.has(String(m.mp_id))).sort((a,b)=>String(b.date_created).localeCompare(String(a.date_created)));
+  }
+  const dayDiff=(a,b)=>Math.abs(Date.parse(a)-Date.parse(b))/864e5;
+  // Sales already typed by hand: same total, ±3 days, not linked to another movement.
+  function matches(m,data){
+    const day=localDay(m),amount=net(m);
+    return (data.sales || []).map((s,index)=>({s,index})).filter(({s})=>!s.mpId && r2(s.total)===amount && s.date && day && dayDiff(s.date,day)<=3 && s.settlement!=='debt');
+  }
+  function suggest(m,data){
+    if(net(m)<=0)return {action:'ignore',why:'Se devolvió completo.'};
+    const found=matches(m,data);
+    if(found.length)return {action:'link',sale:found[0].index,why:`Parece la venta "${found[0].s.name || 'sin nombre'}" del ${found[0].s.date}.`};
+    if(m.operation_type==='account_fund')return {action:'contribution',why:'Es un ingreso de dinero a tu cuenta.'};
+    if(m.operation_type==='money_transfer')return {action:'sale',why:'Es una transferencia: revisá si es una venta o plata tuya.'};
+    return {action:'sale',why:'Es un cobro a tu cuenta.'};
+  }
+  function feeExpense(m,date){
+    return {id:crypto.randomUUID(),mpId:m.mp_id+':fee',description:'Comisión Mercado Pago',name:'Comisión Mercado Pago',date,amount:fee(m),category:'Servicios',payee:'Mercado Pago',notes:'Cobro #'+m.mp_id,includedInSaleCost:false,financeKind:'operating',settlement:'bank',updatedAt:new Date().toISOString()};
+  }
+  // Mutates the cloud document `next`. Throws if the movement was already used.
+  function apply(next,m,action,saleIndex){
+    if(!ACTIONS[action])throw Error('Elegí qué hacer con el movimiento.');
+    if(used(next).has(String(m.mp_id)))throw Error('Ese movimiento ya fue registrado.');
+    const date=localDay(m),amount=net(m),name=(m.description || '').trim() || 'Cobro Mercado Pago';
+    for(const k of ['sales','incomes','expenses'])next[k] ||= [];
+    if(action==='ignore'){(next.mpIgnored ||= []).push(String(m.mp_id));return;}
+    if(action==='link'){
+      const sale=next.sales[saleIndex];
+      if(!sale || sale.mpId)throw Error('Esa venta cambió o ya está vinculada. Recargá y reintentá.');
+      sale.mpId=String(m.mp_id);sale.settlement='bank';
+    }else if(action==='sale'){
+      const item={productId:null,name,qty:1,unitPrice:amount,unitCost:null,photoPath:null,subtotal:amount,snapshot:true};
+      next.sales.push({id:crypto.randomUUID(),mpId:String(m.mp_id),settlement:'bank',date,client:m.payer || '',name,items:[item],qty:1,total:amount,cost:null});
+    }else{
+      next.incomes.push({id:crypto.randomUUID(),mpId:String(m.mp_id),financeKind:action,settlement:'bank',date,name,amount,notes:'Mercado Pago #'+m.mp_id+(m.payer?' · '+m.payer:''),updatedAt:new Date().toISOString()});
+    }
+    if(fee(m)>0)next.expenses.push(feeExpense(m,date));
+  }
+  root.MaRoMaMP={ACTIONS,OPERATION,localDay,net,fee,pending,matches,suggest,apply};
+  if(typeof module!=='undefined')module.exports=root.MaRoMaMP;
+})(typeof globalThis!=='undefined'?globalThis:this);

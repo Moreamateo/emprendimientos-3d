@@ -6,7 +6,7 @@ function expenses(){
   const rows=get('expenses');
   const categories=[...new Set([...EXPENSE_CATEGORIES,...rows.map(e=>e.category || 'Otros')])];
   $('#m').innerHTML=`<section id="expenses-ui"><h2>Gastos e ingresos</h2><p class="s">Registrá pagos y pérdidas de producción del taller. Gastos fijos sigue siendo la configuración de la calculadora.</p>
-    <button class="p" id="expense-new">+ Nuevo gasto</button><div id="expense-editor"></div>
+    <div id="mp-section"></div><button class="p" id="expense-new">+ Nuevo gasto</button><div id="expense-editor"></div>
     <div class="card g" style="margin-top:20px"><label>Buscar<input id="expense-search" type="search" value="${esc(expenseFilters.search)}" placeholder="Concepto, proveedor o nota"></label>
     <label>Mes<input id="expense-month" type="month" value="${esc(expenseFilters.month)}"></label>
     <label>Categoría<select id="expense-category"><option value="">Todas</option>${categories.map(c=>`<option ${expenseFilters.category===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label><button class="s2" id="expense-clear">Limpiar filtros</button></div>
@@ -24,7 +24,7 @@ function expenses(){
   $('#expense-search').oninput=e=>{expenseFilters.search=e.target.value;draw();};
   $('#expense-month').onchange=e=>{expenseFilters.month=e.target.value;draw();};
   $('#expense-category').onchange=e=>{expenseFilters.category=e.target.value;draw();};
-  $('#expense-clear').onclick=()=>{expenseFilters={search:'',month:'',category:''};expenses();};draw();renderExtraIncomes();
+  $('#expense-clear').onclick=()=>{expenseFilters={search:'',month:'',category:''};expenses();};draw();renderExtraIncomes();renderMercadoPago();
 }
 function expenseEditor(index){
   const original=index===undefined?null:get('expenses')[index];
