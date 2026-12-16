@@ -9,6 +9,16 @@
     loan:'Préstamo recibido',
     ignore:'No registrar'
   };
+  const OUT_ACTIONS={
+    operating:'Gasto del taller',
+    inventory:'Compra de stock (filamento, insumos)',
+    withdrawal:'Retiro personal',
+    repayment:'Devolución de préstamo',
+    linkExpense:'Ya lo cargué como gasto',
+    ignore:'No registrar'
+  };
+  const out=m=>m.direction==='out';
+  const actionsFor=m=>out(m)?OUT_ACTIONS:ACTIONS;
   const OPERATION={regular_payment:'Pago',pos_payment:'Pago con QR / Point',money_transfer:'Transferencia',account_fund:'Ingreso desde banco o billetera',partition_transfer:'Movimiento entre tus reservas',recurring_payment:'Suscripción',payment_addition:'Pago'};
   // Argentina local date of the movement.
   function localDay(m){
@@ -31,13 +41,17 @@
   // Sales already typed by hand: same total, ±3 days, not linked to another movement.
   function matches(m,data){
     const day=localDay(m),amount=net(m);
+    if(out(m))return (data.expenses || []).map((s,index)=>({s,index})).filter(({s})=>!s.mpId && r2(s.amount)===amount && s.date && day && dayDiff(s.date,day)<=3 && s.financeKind!=='production_loss');
     return (data.sales || []).map((s,index)=>({s,index})).filter(({s})=>!s.mpId && r2(s.total)===amount && s.date && day && dayDiff(s.date,day)<=3 && s.settlement!=='debt');
   }
   function suggest(m,data){
     if(net(m)<=0)return {action:'ignore',why:'Se devolvió completo.'};
     const found=matches(m,data);
+    if(found.length && out(m))return {action:'linkExpense',sale:found[0].index,why:`Parece el gasto "${found[0].s.description || found[0].s.name || 'sin concepto'}" del ${found[0].s.date}.`};
     if(found.length)return {action:'link',sale:found[0].index,why:`Parece la venta "${found[0].s.name || 'sin nombre'}" del ${found[0].s.date}.`};
-    if(m.operation_type==='partition_transfer')return {action:'ignore',why:'Es plata que moviste entre tus reservas de Mercado Pago: no es un ingreso.'};
+    if(m.operation_type==='partition_transfer')return {action:'ignore',why:'Es plata que moviste entre tus reservas de Mercado Pago: no es un ingreso ni un gasto.'};
+    if(out(m) && m.operation_type==='money_transfer')return {action:'withdrawal',why:'Es una transferencia que hiciste. Si fue para vos, es retiro personal; si pagaste algo del taller, elegí gasto o compra de stock.'};
+    if(out(m))return {action:'operating',why:'Es un pago que hiciste. Elegí si fue un gasto del taller, compra de stock o algo personal.'};
     if(m.operation_type==='account_fund')return {action:'ignore',why:'Entró desde un banco o billetera (por ejemplo tu Ualá) y Mercado Pago no dice quién la mandó. Si es plata tuya, no la registres. Si es un cliente, elegí Venta nueva.'};
     if(m.operation_type==='money_transfer')return {action:'sale',why:'Es una transferencia: revisá si es una venta o plata tuya.'};
     return {action:'sale',why:'Es un cobro a tu cuenta.'};
@@ -47,11 +61,21 @@
   }
   // Mutates the cloud document `next`. Throws if the movement was already used.
   function apply(next,m,action,saleIndex){
-    if(!ACTIONS[action])throw Error('Elegí qué hacer con el movimiento.');
+    if(!actionsFor(m)[action])throw Error('Elegí qué hacer con el movimiento.');
     if(used(next).has(String(m.mp_id)))throw Error('Ese movimiento ya fue registrado.');
     const date=localDay(m),amount=net(m),name=(m.description || '').trim() || 'Cobro Mercado Pago';
     for(const k of ['sales','incomes','expenses'])next[k] ||= [];
     if(action==='ignore'){(next.mpIgnored ||= []).push(String(m.mp_id));return;}
+    if(action==='linkExpense'){
+      const row=next.expenses[saleIndex];
+      if(!row || row.mpId)throw Error('Ese gasto cambió o ya está vinculado. Recargá y reintentá.');
+      row.mpId=String(m.mp_id);row.settlement='bank';return;
+    }
+    if(out(m)){
+      const description=(m.description || '').trim() || 'Pago Mercado Pago';
+      next.expenses.push({id:crypto.randomUUID(),mpId:String(m.mp_id),description,name:description,date,amount,category:action==='inventory'?'Insumos':'Otros',payee:'',notes:'Mercado Pago #'+m.mp_id,includedInSaleCost:false,financeKind:action,settlement:'bank',updatedAt:new Date().toISOString()});
+      return;
+    }
     if(action==='link'){
       const sale=next.sales[saleIndex];
       if(!sale || sale.mpId)throw Error('Esa venta cambió o ya está vinculada. Recargá y reintentá.');
@@ -66,6 +90,6 @@
   }
   // Every pending movement whose suggestion is to skip it.
   const ignorable=(rows,data)=>pending(rows,data).filter(m=>suggest(m,data).action==='ignore');
-  root.MaRoMaMP={ACTIONS,OPERATION,localDay,net,fee,pending,matches,suggest,apply,ignorable};
+  root.MaRoMaMP={ACTIONS,OUT_ACTIONS,actionsFor,out,OPERATION,localDay,net,fee,pending,matches,suggest,apply,ignorable};
   if(typeof module!=='undefined')module.exports=root.MaRoMaMP;
 })(typeof globalThis!=='undefined'?globalThis:this);

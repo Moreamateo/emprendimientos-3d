@@ -62,13 +62,15 @@ Deno.serve(async (req) => {
         seen.total++;
         seen.status[p.status] = (seen.status[p.status] ?? 0) + 1;
         seen.type[p.operation_type] = (seen.type[p.operation_type] ?? 0) + 1;
-        // Solo cobros donde vos sos quien recibe la plata.
-        if (String(p.collector_id) !== String(me.id)) { seen.otherCollector++; continue; }
+        // in: vos recibís la plata · out: vos pagaste o transferiste.
+        const incoming = String(p.collector_id) === String(me.id);
+        if (!incoming && String(p.payer?.id) !== String(me.id)) { seen.otherCollector++; continue; }
         if (!KEEP.has(p.status)) continue;
-        const fee = (p.fee_details ?? []).reduce((n: number, f: { amount?: number }) => n + (Number(f.amount) || 0), 0);
-        const payer = [p.payer?.first_name, p.payer?.last_name].filter(Boolean).join(" ") || p.payer?.email || "";
+        // La comisión la paga quien cobra: en un pago tuyo no es tu gasto.
+        const fee = incoming ? (p.fee_details ?? []).reduce((n: number, f: { amount?: number }) => n + (Number(f.amount) || 0), 0) : 0;
+        const payer = incoming ? ([p.payer?.first_name, p.payer?.last_name].filter(Boolean).join(" ") || p.payer?.email || "") : "";
         rows.push({
-          user_id: owner, mp_id: String(p.id),
+          user_id: owner, mp_id: String(p.id), direction: incoming ? "in" : "out",
           date_created: p.date_created, date_approved: p.date_approved,
           status: p.status, operation_type: p.operation_type,
           payment_method: p.payment_method_id ?? p.payment_type_id ?? null,

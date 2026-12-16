@@ -11,17 +11,18 @@ async function renderMercadoPago(){
   if(mpRows===null){box.innerHTML='<div class="card"><h3>Mercado Pago</h3><p class="s">Cargando movimientos…</p></div>';await mpLoad();if(!document.getElementById('mp-section'))return;}
   const list=MaRoMaMP.pending(mpRows,D);
   document.getElementById('mp-section').innerHTML=`<div class="card mp-card"><h3>Mercado Pago</h3>
-    <p class="s">Cobros recibidos en tu cuenta de Mercado Pago. Revisá cada uno: nada se suma a tus ventas ni a Estadísticas hasta que lo confirmes. La comisión se registra sola como gasto.</p>
+    <p class="s">Lo que entra (+) y sale (−) de tu cuenta de Mercado Pago. Revisá cada uno: nada se suma a Ventas, Gastos ni Estadísticas hasta que lo confirmes. La comisión de un cobro se registra sola como gasto.</p>
     <button class="p" id="mp-sync" ${mpBusy?'disabled':''}>${mpBusy?'Buscando…':'Traer movimientos nuevos'}</button>
     ${MaRoMaMP.ignorable(mpRows,D).length?`<button class="s2" id="mp-skip">Descartar los ${MaRoMaMP.ignorable(mpRows,D).length} movimientos de plata propia</button>`:''}
     <p id="mp-status" aria-live="polite">${esc(mpMessage || (list.length?`${list.length} movimientos para revisar.`:'No hay movimientos pendientes de revisar.'))}</p>
     <div class="expense-grid">${list.map(m=>{
       const s=MaRoMaMP.suggest(m,D),found=MaRoMaMP.matches(m,D),net=MaRoMaMP.net(m),fee=MaRoMaMP.fee(m);
-      const options=Object.entries(MaRoMaMP.ACTIONS).filter(([k])=>k!=='link').map(([k,v])=>`<option value="${k}" ${s.action===k?'selected':''}>${esc(v)}</option>`).join('')
-        +found.map(({s:sale,index},i)=>`<option value="link:${index}" ${s.action==='link' && i===0?'selected':''}>Ya cargada: ${esc(sale.name || 'Venta')} · ${esc(sale.date)}</option>`).join('');
-      return `<article class="card"><h3>${money2(net)}${Number(m.refunded)>0?` <small>(devuelto ${money2(Number(m.refunded))})</small>`:''}</h3>
+      const outgoing=MaRoMaMP.out(m),linkKey=outgoing?'linkExpense':'link';
+      const options=Object.entries(MaRoMaMP.actionsFor(m)).filter(([k])=>k!==linkKey).map(([k,v])=>`<option value="${k}" ${s.action===k?'selected':''}>${esc(v)}</option>`).join('')
+        +found.map(({s:row,index},i)=>`<option value="${linkKey}:${index}" ${s.action===linkKey && i===0?'selected':''}>Ya cargado: ${esc(row.name || row.description || 'Registro')} · ${esc(row.date)}</option>`).join('');
+      return `<article class="card"><h3 style="color:${outgoing?'#f87171':'#4ade80'}">${outgoing?'− ':'+ '}${money2(net)}${Number(m.refunded)>0?` <small>(devuelto ${money2(Number(m.refunded))})</small>`:''}</h3>
         <p>${esc(MaRoMaMP.localDay(m))} · ${esc(MaRoMaMP.OPERATION[m.operation_type] || m.operation_type || 'Movimiento')}</p>
-        <p>${esc(m.payer || 'Pagador sin nombre')}${m.description?' · '+esc(m.description):''}</p>
+        <p>${outgoing?'Salida de tu cuenta':esc(m.payer || 'Pagador sin nombre')}${m.description?' · '+esc(m.description):''}</p>
         ${fee?`<p class="s">Comisión: ${money2(fee)} · Te queda: ${money2(Math.round((net-fee)*100)/100)}</p>`:''}
         <p class="s">${esc(s.why)}</p>
         <label>Qué es<select data-mp-action="${esc(m.mp_id)}">${options}</select></label>
@@ -39,7 +40,7 @@ async function mpSync(){
       let detail=error.message;try{detail=(await error.context.json()).error || detail;}catch(_){}
       throw Error(detail);
     }
-    await mpLoad();mpMessage=data.saved?`Listo: se revisaron ${data.saved} cobros de Mercado Pago.`:'No hay cobros nuevos en Mercado Pago.';
+    await mpLoad();mpMessage=data.saved?`Listo: se revisaron ${data.saved} movimientos de Mercado Pago.`:'No hay movimientos nuevos en Mercado Pago.';
   }catch(e){mpMessage='No se pudo conectar con Mercado Pago: '+(e.message || 'revisá la conexión.');}
   finally{mpBusy=false;renderMercadoPago();}
 }

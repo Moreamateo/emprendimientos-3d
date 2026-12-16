@@ -46,3 +46,18 @@ test('plata propia elegida como aporte no es ganancia',()=>{
 test('acción inválida no modifica nada',()=>{
   const d=doc();assert.throws(()=>MP.apply(d,mov(),'otra'));assert.deepEqual(d,doc());
 });
+test('pago que hiciste se registra como gasto, sin comisión',()=>{
+  const m=mov({mp_id:'222',direction:'out',operation_type:'regular_payment',description:'Filamento PLA',fee:0});
+  assert.equal(MP.suggest(m,doc()).action,'operating');
+  const d=doc();MP.apply(d,m,'inventory');
+  assert.equal(d.expenses.length,1);assert.equal(d.expenses[0].financeKind,'inventory');assert.equal(d.expenses[0].mpId,'222');
+  assert.equal(F.summarize(d).bank,-1000000);
+  assert.throws(()=>MP.apply(doc(),m,'sale'));
+});
+test('transferencia que hiciste se sugiere retiro y vincula un gasto cargado',()=>{
+  const m=mov({mp_id:'333',direction:'out',operation_type:'money_transfer',amount:23689.66});
+  assert.equal(MP.suggest(m,doc()).action,'withdrawal');
+  const d=doc();d.expenses.push({description:'Gasto',date:'2026-11-09',amount:23689.66,financeKind:'withdrawal'});
+  const s=MP.suggest(m,d);assert.equal(s.action,'linkExpense');
+  MP.apply(d,m,'linkExpense',0);assert.equal(d.expenses.length,1);assert.equal(d.expenses[0].mpId,'333');
+});

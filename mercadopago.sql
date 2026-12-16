@@ -20,6 +20,8 @@ create table if not exists public.mp_movements(
   synced_at timestamptz not null default now(),
   primary key(user_id, mp_id)
 );
+-- in: cobro recibido · out: pago o transferencia que hiciste.
+alter table public.mp_movements add column if not exists direction text not null default 'in';
 
 alter table public.mp_movements enable row level security;
 revoke all on public.mp_movements from anon;
