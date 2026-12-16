@@ -1,4 +1,4 @@
-// Trae los cobros recibidos en Mercado Pago y los guarda en public.mp_movements.
+// Trae lo que entra y sale de tu cuenta de Mercado Pago y lo guarda en public.mp_movements.
 // El Access Token vive solo en los secretos de Supabase (MP_ACCESS_TOKEN), nunca en la web.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -64,7 +64,9 @@ Deno.serve(async (req) => {
         seen.type[p.operation_type] = (seen.type[p.operation_type] ?? 0) + 1;
         // in: vos recibís la plata · out: vos pagaste o transferiste.
         const incoming = String(p.collector_id) === String(me.id);
-        if (!incoming && String(p.payer?.id) !== String(me.id)) { seen.otherCollector++; continue; }
+        // La búsqueda solo devuelve pagos de tu cuenta. Cuando pagás vos, MP manda el pagador vacío;
+        // si viene otro pagador identificado, no es tuyo y se descarta.
+        if (!incoming && p.payer?.id != null && String(p.payer.id) !== String(me.id)) { seen.otherCollector++; continue; }
         if (!KEEP.has(p.status)) continue;
         // La comisión la paga quien cobra: en un pago tuyo no es tu gasto.
         const fee = incoming ? (p.fee_details ?? []).reduce((n: number, f: { amount?: number }) => n + (Number(f.amount) || 0), 0) : 0;
