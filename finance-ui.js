@@ -13,14 +13,21 @@ function stats(){
     return {label:d.toLocaleDateString('es-AR',{month:'short',year:'2-digit'}),...(v.monthly[key] || {revenue:0,cost:0})};
   }),max=Math.max(1,...months.flatMap(m=>[m.revenue,m.cost]));
   $('#m').innerHTML=`<h2>Ventas, ganancia y dinero</h2>
-    <p class="s">Tu ganancia muestra lo que queda después de los costos y gastos registrados. El saldo bancario muestra el dinero según los movimientos de tu cuenta.</p>
+    <p class="s">Tu ganancia muestra lo que queda después de los costos y gastos registrados. El saldo es el de tu cuenta de Mercado Pago, que se actualiza solo.</p>
     <div class="card g">
       <div class="k">${fmt(v.sales)}<small>Total vendido, incluye trabajos compensados</small></div>
       <div class="k" id="stats-result" style="color:${v.profit<0?'#f87171':'#4ade80'}">${fmt(v.profit)}<small>${v.profit<0?'Pérdida':'Ganancia'} ${v.provisional?'provisional':'según registros'}</small></div>
-      <div class="k">${fmt(v.bank)}<small>${v.unclassified?'Banco parcial: falta clasificar':'Saldo bancario calculado'}</small></div>
-      <div class="k">${fmt(v.debt)}<small>Deuda neta registrada ${v.debt<0?'(revisar: cancelaciones mayores al préstamo)':''}</small></div>
+      <div class="k" id="mp-kpi">…<small>Saldo en Mercado Pago</small></div>
     </div>
     <div id="mp-balance"></div>
+    <details class="card"><summary>Otros saldos calculados</summary>
+      <div class="g" style="margin-top:12px">
+        <div class="k">${fmt(v.bank)}<small>${v.unclassified?'Banco parcial: falta clasificar':'Banco calculado con tus registros'}</small></div>
+        <div class="k">${fmt(v.cash)}<small>Efectivo registrado</small></div>
+        <div class="k">${fmt(v.debt)}<small>Deuda neta registrada ${v.debt<0?'(revisar: cancelaciones mayores al préstamo)':''}</small></div>
+      </div>
+      <p class="s">Se calculan con lo que cargaste en Ventas y Gastos e ingresos, no con tu cuenta real.</p>
+    </details>
     <div class="card"><h3>Cómo se calcula tu ganancia</h3>
       <p>Ventas ${fmt(v.sales)} + otros ingresos y rendimientos ${fmt(v.extra)} − costos de ventas ${fmt(v.cost)} − gastos del período ${fmt(v.operating)} − pérdidas de producción ${fmt(v.productionLoss)} = <strong>${fmt(v.profit)}</strong>.</p>
       <p>${v.provisional?'Esta ganancia es provisional: faltan costos o movimientos por clasificar. Puede cambiar cuando completes esos datos.':'Este importe usa los costos y gastos que registraste.'} La ganancia no es dinero disponible para gastar: los préstamos y las compras de stock afectan el banco de otra manera.</p>

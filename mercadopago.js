@@ -72,11 +72,19 @@ function mpStopBackground(){clearInterval(mpTimer);mpTimer=null;mpRows=null;mpUs
 function renderMpBalance(){
   const box=document.getElementById('mp-balance');if(!box)return;
   const b=mpRows?MaRoMaMP.balance(mpRows,D.mpBalance):null;
-  box.innerHTML=`<div class="card"><h3>Saldo en Mercado Pago</h3>
-    ${b?`<div class="k" style="color:${b.amount<0?'#f87171':'#4ade80'}">${money2(b.amount)}<small>Saldo calculado · ${b.count} movimientos desde que lo ajustaste (${esc(new Date(b.since).toLocaleString('es-AR'))})</small></div>`
+  // El saldo de Mercado Pago es el único saldo principal de Estadísticas.
+  const kpi=document.getElementById('mp-kpi');
+  if(kpi){
+    kpi.removeAttribute('data-counted');
+    kpi.style.color=b && b.amount<0?'#f87171':'';
+    kpi.innerHTML=b?`${money2(b.amount)}<small>Saldo en Mercado Pago · actualizado ${esc((mpLastSync || new Date()).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}))}</small>`
+      :mpRows?'Sin ajustar<small>Cargá tu saldo real abajo</small>':'…<small>Saldo en Mercado Pago</small>';
+  }
+  box.innerHTML=`<details class="card" ${b?'':'open'}><summary>Ajustar saldo de Mercado Pago</summary>
+    ${b?`<p class="s">${b.count} movimientos sumados desde el último ajuste (${esc(new Date(b.since).toLocaleString('es-AR'))}).</p>`
       :mpRows?'<p>Todavía no cargaste tu saldo real. Escribilo abajo tal como aparece en la app de Mercado Pago (dinero disponible).</p>':'<p class="s">Cargando movimientos de Mercado Pago…</p>'}
     <p class="s">Mercado Pago no deja leer el saldo directo. La web parte del saldo que cargás y le suma lo que entra y le resta lo que sale. Los rendimientos diarios y los retiros a otro banco no siempre aparecen: si ves diferencia con la app, volvé a ajustarlo.${mpLastSync?' Última sincronización: '+esc(mpLastSync.toLocaleTimeString('es-AR'))+'.':''}</p>
-    <form id="mp-balance-form" class="g"><label>Saldo real ahora (AR$)<input name="amount" type="number" step="0.01" required></label><button class="s2">Ajustar saldo</button></form></div>`;
+    <form id="mp-balance-form" class="g"><label>Saldo real ahora (AR$)<input name="amount" type="number" step="0.01" required></label><button class="s2">Ajustar saldo</button></form></details>`;
   document.getElementById('mp-balance-form').onsubmit=async e=>{
     e.preventDefault();const amount=Number(e.currentTarget.elements.amount.value);
     if(!Number.isFinite(amount))return toast('Revisá el importe.');
