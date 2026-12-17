@@ -11,7 +11,7 @@ function updatePageURL(){
     const known=Object.values(PAGE_ROUTES).includes(location.hash.replace(/^#\/?/,''));
     history[known?'pushState':'replaceState']({page:cur},'',location.pathname+location.search+hash);
   }
-  document.title=(NAMES[cur] || M[cur]?.t || 'Emprendimientos 3D')+' · Emprendimientos 3D';
+  document.title=(NAMES[cur] || M[cur]?.t || 'Maroma3d')+' · Maroma3d';
 }
 async function navigatePage(page,{fromHistory=false,refresh=false}={}){
   if(!PAGE_ROUTES[page] || !currentUser || !cloudLoaded)return;

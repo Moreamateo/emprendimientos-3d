@@ -31,7 +31,7 @@ async function syncCatalogPhotos(uid,items){
 }
 async function publishCatalog(force=false){
   if(!currentUser || !cloudLoaded || webCatalogBusy)return;
-  const uid=currentUser.id,items=webCatalogItems(),shop=String(D.cfg?.tallerName || 'Emprendimientos 3D').slice(0,80);
+  const uid=currentUser.id,items=webCatalogItems(),shop='Maroma3d';
   const key=JSON.stringify([shop,items]);
   if(!force && key===webCatalogSent)return;
   webCatalogBusy=true;

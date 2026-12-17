@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Emprendimientos 3D</title>
+<title>Maroma3d</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="theme-color" content="#111315">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root {
@@ -725,12 +730,14 @@ button.danger:hover { background: #dc2626; transform: translateY(-1px); }
 
 </style>
 <link rel="stylesheet" href="orders.css?v=20261024-manual-2">
-<link rel="stylesheet" href="theme.css?v=20261216-11">
+<link rel="stylesheet" href="theme.css?v=20261217-2">
 </head>
 <body>
 <div id="auth-screen">
   <div class="auth-box">
-    <h1>🛠️ Emprendimientos <span>3D</span></h1>
+    <div class="brand-hero" aria-hidden="true"><img src="assets/maroma-mark.jpg" alt=""><div class="cube3d"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <h1>Maroma<span>3d</span></h1>
+    <p class="tagline">Diseño <b>+</b> Creación <b>+</b> Impresión</p>
     <p class="sub" id="auth-sub">Iniciá sesión para sincronizar tus datos</p>
     <div class="auth-error" id="auth-error"></div>
     <label>Email<input type="email" id="auth-email" placeholder="tu@email.com" autocomplete="email"></label>
@@ -748,7 +755,7 @@ button.danger:hover { background: #dc2626; transform: translateY(-1px); }
 
 <div id="app-wrap" class="hidden" style="display:flex;min-height:100vh;width:100%">
 <aside>
-  <h1>🛠️ Emprendimientos <span>3D</span></h1>
+  <a class="brand" href="#/calculadora" aria-label="Maroma3d, inicio"><img src="assets/maroma-mark.jpg" alt=""><span class="brand-text"><b>Maroma<span>3d</span></b><small>Diseño + Creación + Impresión</small></span></a>
   <nav id="nav"></nav>
   <div class="user-bar">
     <div id="user-email" style="margin-bottom:4px;word-break:break-all"></div>
@@ -762,7 +769,7 @@ button.danger:hover { background: #dc2626; transform: translateY(-1px); }
 <div class="toast" id="toast"></div>
 
 <script src="cloud-tools.js"></script>
-<script src="navigation.js"></script>
+<script src="navigation.js?v=20261217-1"></script>
 <script src="calc-core.js?v=20261216-6"></script>
 <script>
 const $ = s => document.querySelector(s);
@@ -800,7 +807,8 @@ const M = {
 
 const TABS = ['calc','quotes','products','orders','stock','sales','expenses','stats'];
 const NAMES = { expenses:'Gastos e ingresos', orders:'Pedidos', calc:'Calculadora', fixed:'Gastos fijos', stock:'Stock', stats:'Estadísticas' };
-const ICONS = { expenses:'🧾', orders:'🛠️', calc:'🧮', fixed:'⚙️', quotes:'📋', products:'📦', stock:'🧵', sales:'💰', stats:'📊' };
+const ICONS = { calc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5v3M8.5 17.5h.01M12 17.5h.01"/></svg>', fixed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>', quotes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>', products:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3z"/><path d="M4 7.3l8 4.5 8-4.5M12 11.8v9.4"/></svg>', orders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16l-1.4 11.2A2 2 0 0 1 16.6 20H7.4a2 2 0 0 1-2-1.8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>', stock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg>', sales:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5.5-5.5 4 4L21 7"/><path d="M15 7h6v6"/></svg>', expenses:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10.5h19M7 15h3"/></svg>', stats:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21.5 20h-19"/></svg>' };
+const TOOLS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3.5 17.5l3 3 5.8-5.8a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>';
 
 const PR = `Bambu Lab A1 mini|180×180×180|Cama móvil|300|80|80
 Bambu Lab A1|256×256×256|Cama móvil|300|100|100
@@ -1084,7 +1092,7 @@ function nav() {
   ).join('');
   const toolsLink=document.createElement('a');
   toolsLink.href='herramientas/';toolsLink.target='_blank';toolsLink.rel='noopener';
-  toolsLink.innerHTML='<span class="ico">🧰</span>Herramientas';
+  toolsLink.innerHTML='<span class="ico">'+TOOLS_ICON+'</span>Herramientas';
   toolsLink.title='Abrir herramientas de diseño 3D';
   document.querySelector('#nav a[data-t="calc"]').after(toolsLink);
   document.querySelectorAll('#nav a[data-t]').forEach(a=>a.onclick=e=>{
@@ -1731,7 +1739,7 @@ function generateInvoice(q) {
 </head>
 <body>
   <div class="actions">
-    <button id="return-app" type="button">← Volver a Emprendimientos 3D</button>
+    <button id="return-app" type="button">← Volver a Maroma3d</button>
     <button onclick="window.print()">🖨 Imprimir / Guardar como PDF</button>
   </div>
   <div class="sheet">
@@ -2204,7 +2212,7 @@ function safeLogo(value){return typeof value==='string' && /^data:image\/(png|jp
 <script src="orders.js?v=20261216-10"></script>
 <script src="sales-core.js?v=20261216-9"></script>
 <script src="sales-ui.js?v=20261216-8"></script>
-<script src="web-orders.js?v=20261216-12"></script>
+<script src="web-orders.js?v=20261217-2"></script>
 <script src="sales-edit.js"></script>
 <script src="commerce-maintenance.js"></script>
 <script src="production-loss.js"></script>
@@ -2216,6 +2224,6 @@ function safeLogo(value){return typeof value==='string' && /^data:image\/(png|jp
 <script src="finance-ui.js?v=20261216-11"></script>
 <script src="live-sync.js?v=20261216-4"></script>
 <script src="photo-cleanup.js"></script>
-<script src="motion.js?v=20261216-5"></script>
+<script src="motion.js?v=20261217-1"></script>
 </body>
 </html>

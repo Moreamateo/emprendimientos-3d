@@ -18,4 +18,14 @@
   }
   const scan=()=>document.querySelectorAll('#m .k').forEach(countUp);
   new MutationObserver(()=>requestAnimationFrame(scan)).observe(document.body,{childList:true,subtree:true});
+  // Luz que sigue al mouse dentro de cada tarjeta.
+  document.addEventListener('pointermove',e=>{
+    const card=e.target.closest && e.target.closest('.card,.product-card');if(!card)return;
+    const r=card.getBoundingClientRect();card.style.setProperty('--mx',(e.clientX-r.left)+'px');card.style.setProperty('--my',(e.clientY-r.top)+'px');
+  },{passive:true});
+  // Al cambiar de sección, una línea de impresión barre la pantalla.
+  let lastRoute=location.hash;
+  const sweep=()=>{const m=document.getElementById('m');if(!m || location.hash===lastRoute)return;lastRoute=location.hash;m.classList.remove('printing');void m.offsetWidth;m.classList.add('printing');setTimeout(()=>m.classList.remove('printing'),750);};
+  window.addEventListener('hashchange',sweep);
+  new MutationObserver(sweep).observe(document.getElementById('m') || document.body,{childList:true});
 })();
