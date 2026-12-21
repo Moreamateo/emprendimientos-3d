@@ -10,9 +10,40 @@ export {mat,mesh,baked,normalize,metrics,bounds,box} from './core.js';
 const named=(m,name)=>(m.name=name,m);
 function combine(gs,c,name){return mesh(mergeGeometries(gs),c,name);}
 function ring(w,h,b,z,d,c,r=2){const s=rect(w,h,r);s.holes.push(new T.Path(rect(w-b*2,h-b*2,Math.max(0,r-b)).getPoints(16)));return extrude(s,d,z,c,'Marco');}
-function plate(p,ctx){const w=p.width,h=p.height,t=p.thickness,k=w/100,r=p.rounded?Math.min(h*.12,3*k):0,parts=[],legacy=p.model==='1964',old=p.model==='1995',margin=Math.max(.5,k*.65);const sh=rect(w,h,r);if(p.loop)sh.holes.push(new T.Path(circle(Math.max(1.2,k*1.8),-w/2+4*k,h/2-4*k).getPoints(32)));parts.push(extrude(sh,t,0,p.baseColor,'Placa'));
- if(legacy){const letters=[...p.province].slice(0,3);letters.forEach((c,i)=>{const txt=fitText(c,w*.13,h*.62/Math.max(letters.length,1),t,p.relief,p.textColor,'condensed',ctx.font);txt.position.set(-w*.405,h*.34-(i+.5)*h*.68/letters.length,t);parts.push(named(txt,'Provincia'));});const text=fitText(p.number,w*.75,h*.67,t,p.relief,p.textColor,'condensed',ctx.font);text.scale.x*=p.charWidth/100;text.position.x=w*.075;parts.push(named(text,'Caracteres'));for(const x of [-w*.27,w*.27])for(const y of [-h*.38,h*.38])parts.push(named(box(6*k,1.1*k,p.relief,x,y,t,p.textColor),'Separador'));}
- else {if(old){const field=rect(w*.91,h*.67,Math.min(1.2*k,h*.1));parts.push(extrude(field,.25,t,p.borderColor,'Fondo central'));}else{parts.push(ring(w-.1,h-.1,margin,t,p.borderHeight,p.borderColor,r));const stripe=rect(w-2*margin,h*.18,0);let m=extrude(stripe,p.stripeHeight,t,p.stripeColor,'Franja');m.position.y=h*.39;parts.push(m);}let title=fitText(p.heading,w*.70,h*.11,t+(old?0:p.stripeHeight),p.titleHeight,p.titleColor,'sans');title.position.y=h*.39;parts.push(named(title,'Texto superior'));const txt=fitText(p.number,w*.87,h*.58,t+(old?.25:0),p.relief,p.textColor,'condensed',ctx.font);txt.scale.x*=p.charWidth/100;txt.position.y=-h*.035;parts.push(named(txt,'Caracteres'));}
+// Patentes argentinas por época (proporciones reales; ver PATENTES.md).
+export const PLATE_RATIO={'1964':294/129,'1975':294/129,'1995':294/129,'2016':400/130};
+function starAt(r,x,y){return polygon(Array.from({length:10},(_,i)=>{const a=Math.PI/2+i*Math.PI/5,rr=i%2?r*.42:r;return [x+Math.cos(a)*rr,y+Math.sin(a)*rr];}));}
+function ellipse(rx,ry,cx=0,cy=0){const e=new T.Shape();e.absellipse(cx,cy,rx,ry,0,Math.PI*2,false,0);return e;}
+function placeText(m,x,y,name){m.position.x+=x;m.position.y+=y;return named(m,name);}
+function plate(p,ctx){const model=PLATE_RATIO[p.model]?p.model:'2016',w=p.width,h=p.height,t=p.thickness,k=Math.min(w/100,h/(100/PLATE_RATIO[model])),r=p.rounded?Math.min(h*.1,3.2*k):0,parts=[],rel=p.relief,emb=p.emblems!==false;
+ const sh=rect(w,h,r);if(p.loop)sh.holes.push(new T.Path(circle(Math.max(1.2,k*1.8),-w/2+Math.max(3,5*k),h/2-Math.max(3,5*k)).getPoints(32)));parts.push(extrude(sh,t,0,p.baseColor,'Placa'));
+ const txt=(value,mw,mh,z,color,name,x=0,y=0,stretch=true)=>{const m=fitText(value,mw,mh,z,rel,color,'condensed',ctx.font);if(stretch)m.scale.x*=p.charWidth/100;return placeText(m,x,y,name);};
+ if(model==='1964'||model==='1975'){
+  // Negras 1964–1994: letra de provincia + 6 dígitos en blanco. La de 1964 lleva marco blanco y caracteres chicos.
+  const framed=model==='1964',letter=String(p.province||'B').slice(0,1).toUpperCase(),digits=String(p.number||'').replace(/[^0-9.]/g,'')||'0',plain=digits.replace(/\./g,'');
+  if(framed){const m=Math.max(.6,k*1.6);parts.push(ring(w-m*2,h-m*2,Math.max(.6,k*.9),t,p.borderHeight,p.textColor,Math.max(0,r-m)));}
+  const H=framed?h*.5:h*.66,inner=framed?w*.84:w*.92;
+  if(plain.length>=7){
+   // Siete dígitos: la letra sube y el primer dígito va debajo de ella.
+   const colW=inner*.11,x0=-inner/2+colW/2;parts.push(txt(letter,colW,H*.46,t,p.textColor,'Provincia',x0,H*.27,false));parts.push(txt(plain[0],colW,H*.46,t,p.textColor,'Primer dígito',x0,-H*.27,false));
+   const rest=digits.replace(/^[^0-9]*[0-9]\.?/,'');parts.push(txt(rest,inner*.84,H,t,p.textColor,'Caracteres',colW/2+inner*.03,0));
+  }else parts.push(txt(letter+' '+digits,inner,H,t,p.textColor,'Caracteres'));
+ }else if(model==='1995'){
+  // 1995–2016: chapa blanca, banda central negra, letras blancas, "ARGENTINA" celeste arriba y escudo a la izquierda.
+  const bandH=h*.6,bandW=w*.94,bandY=-h*.06;const band=extrude(rect(bandW,bandH,Math.min(1.5*k,bandH*.08)),p.stripeHeight,t,p.stripeColor,'Banda negra');band.position.y=bandY;parts.push(band);
+  const top=t+p.stripeHeight;parts.push(txt(p.number||'ABC 123',bandW*.9,bandH*.74,top,p.textColor,'Caracteres',0,bandY));
+  const stripTop=h/2-(h/2-(bandY+bandH/2))/2;parts.push(placeText(fitText(p.heading||'ARGENTINA',w*.34,h*.1,t,p.titleHeight,p.titleColor,'sans'),0,stripTop,'Texto superior'));
+  if(emb){const ex=-w*.4,ey=stripTop,ry=h*.075,rx=ry*.78;const up=new T.Shape();up.absellipse(ex,ey,rx,ry,0,Math.PI,false,0);parts.push(extrude(up,p.titleHeight,t,p.titleColor,'Escudo (celeste)'));const dn=new T.Shape();dn.absellipse(ex,ey,rx,ry,Math.PI,Math.PI*2,false,0);parts.push(extrude(dn,p.titleHeight,t,'#ffffff','Escudo (blanco)'));parts.push(extrude(circle(ry*.28,ex,ey+ry*1.05),p.titleHeight,t,'#f2b632','Sol del escudo'));
+   const seals=[];for(const y of [stripTop,-h/2+(h/2+bandY-bandH/2)/2])for(let i=-2;i<=2;i++)if(!(y===stripTop&&Math.abs(i)<2))seals.push(circle(h*.022,i*w*.2,y));parts.push(extrude(seals,Math.min(.2,p.titleHeight),t,'#d6d6d2','Sellos RNPA'));}
+ }else{
+  // Mercosur 2016–hoy (400 × 130 mm): fondo blanco, marco negro, franja azul con "REPUBLICA ARGENTINA", logo Mercosur y bandera.
+  const margin=Math.max(.6,k*1.05);parts.push(ring(w-.1,h-.1,margin,t,p.borderHeight,p.borderColor,r));
+  const bandH=h*.22,bandY=h/2-margin-bandH/2;const band=extrude(rect(w-2*margin,bandH,0),p.stripeHeight,t,p.stripeColor,'Franja azul');band.position.y=bandY;parts.push(band);
+  const top=t+p.stripeHeight;parts.push(placeText(fitText(p.heading||'REPUBLICA ARGENTINA',w*.52,bandH*.5,top,p.titleHeight,p.titleColor,'sans'),0,bandY,'Texto superior'));
+  if(emb){const lx=-w/2+margin+bandH*.9,s=bandH*.13;parts.push(extrude([starAt(s,lx-s*1.6,bandY+s*.5),starAt(s*.9,lx,bandY+s*1.9),starAt(s,lx+s*1.7,bandY+s*.2),starAt(s*1.1,lx,bandY-s*1.4),starAt(s*.6,lx+s*.8,bandY-s*.3)],p.titleHeight,top,p.titleColor,'Logo Mercosur'));
+   const fw=bandH*1.25,fh=bandH*.72,fx=w/2-margin-bandH*.25-fw/2;for(const [i,c] of [[1,'#75aadb'],[0,'#ffffff'],[-1,'#75aadb']]){const st=extrude(rect(fw,fh/3,0),p.titleHeight,top,c,'Bandera');st.position.set(fx,bandY+i*fh/3,0);parts.push(st);}parts.push(extrude(circle(fh*.12,fx,bandY),p.titleHeight+.1,top,'#f2b632','Sol de la bandera'));}
+  parts.push(txt(p.number||'AB 123 CD',w*.86,h*.56,t,p.textColor,'Caracteres',0,-(margin+bandH)/2+h*.005));
+ }
  return group(parts);}
 function mapStars(p){const rad=Math.PI/180,ms=Date.parse(p.date+'T'+p.time+':00Z')-p.utc*3600000;if(!Number.isFinite(ms))throw Error('La fecha o la hora no son válidas.');const w=p.width,h=p.shape==='circle'?p.width:p.height,R=Math.min(w*.43,h*.35),cy=p.shape==='circle'?0:h*.145,jd=ms/86400000+2440587.5,lst=(280.46061837+360.98564736629*(jd-2451545)+p.lon)*rad,lat=p.lat*rad;
  const project=(ra,de)=>{const ha=lst-ra*rad,d=de*rad,alt=Math.asin(Math.sin(lat)*Math.sin(d)+Math.cos(lat)*Math.cos(d)*Math.cos(ha));if(alt<0)return null;const az=Math.atan2(-Math.sin(ha)*Math.cos(d),Math.sin(d)*Math.cos(lat)-Math.cos(d)*Math.sin(lat)*Math.cos(ha)),r=(1-alt/(Math.PI/2))*R;return [Math.sin(az)*r,Math.cos(az)*r+cy];};

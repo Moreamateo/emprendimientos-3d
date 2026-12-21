@@ -1,5 +1,5 @@
 {
-  "passed": 68,
+  "passed": 93,
   "failed": 0,
   "results": [
     {
@@ -11,7 +11,103 @@
       "ok": true
     },
     {
+      "name": "plate model=1975",
+      "ok": true
+    },
+    {
       "name": "plate model=1995",
+      "ok": true
+    },
+    {
+      "name": "plate province=A",
+      "ok": true
+    },
+    {
+      "name": "plate province=C",
+      "ok": true
+    },
+    {
+      "name": "plate province=D",
+      "ok": true
+    },
+    {
+      "name": "plate province=E",
+      "ok": true
+    },
+    {
+      "name": "plate province=F",
+      "ok": true
+    },
+    {
+      "name": "plate province=G",
+      "ok": true
+    },
+    {
+      "name": "plate province=H",
+      "ok": true
+    },
+    {
+      "name": "plate province=J",
+      "ok": true
+    },
+    {
+      "name": "plate province=K",
+      "ok": true
+    },
+    {
+      "name": "plate province=L",
+      "ok": true
+    },
+    {
+      "name": "plate province=M",
+      "ok": true
+    },
+    {
+      "name": "plate province=N",
+      "ok": true
+    },
+    {
+      "name": "plate province=P",
+      "ok": true
+    },
+    {
+      "name": "plate province=Q",
+      "ok": true
+    },
+    {
+      "name": "plate province=R",
+      "ok": true
+    },
+    {
+      "name": "plate province=S",
+      "ok": true
+    },
+    {
+      "name": "plate province=T",
+      "ok": true
+    },
+    {
+      "name": "plate province=U",
+      "ok": true
+    },
+    {
+      "name": "plate province=V",
+      "ok": true
+    },
+    {
+      "name": "plate province=W",
+      "ok": true
+    },
+    {
+      "name": "plate province=X",
+      "ok": true
+    },
+    {
+      "name": "plate province=Y",
+      "ok": true
+    },
+    {
+      "name": "plate province=Z",
       "ok": true
     },
     {
@@ -240,6 +336,10 @@
     },
     {
       "name": "viewer requires uploaded file",
+      "ok": true
+    },
+    {
+      "name": "Plate eras: real proportions, parts and seven-digit black plates",
       "ok": true
     },
     {
