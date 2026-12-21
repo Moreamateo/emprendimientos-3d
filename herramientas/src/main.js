@@ -6,7 +6,7 @@ import {generate,metrics,bounds,automaticCuts,scaledInput,PLATE_RATIO} from './g
 const PLATE_LOOKS={
  '1964':{number:'225945',province:'B',heading:'',baseColor:'#1b1b1b',textColor:'#f2f2ee',borderColor:'#f2f2ee'},
  '1975':{number:'1225945',province:'C',heading:'',baseColor:'#1b1b1b',textColor:'#f2f2ee',borderColor:'#f2f2ee'},
- '1995':{number:'NVZ 087',heading:'ARGENTINA',baseColor:'#f1f1ee',stripeColor:'#161616',textColor:'#f4f4f2',titleColor:'#6fb7dc',borderColor:'#161616'},
+ '1995':{number:'NVZ 087',heading:'ARGENTINA',baseColor:'#f1f1ee',stripeColor:'#262626',textColor:'#f4f4f2',titleColor:'#6fb7dc',borderColor:'#161616'},
  '2016':{number:'AB 123 CD',heading:'REPUBLICA ARGENTINA',baseColor:'#f5f5f3',borderColor:'#151515',stripeColor:'#1f3f99',titleColor:'#ffffff',textColor:'#151515'}};
 import {loadModel,loadImage,download,stl,threeMF,partsZip,safeName,serializeContext,deserializeContext} from './files.js';
 import {parseFont} from './fonts.js';

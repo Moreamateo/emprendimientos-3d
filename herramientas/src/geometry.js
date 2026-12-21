@@ -17,7 +17,7 @@ function ellipse(rx,ry,cx=0,cy=0){const e=new T.Shape();e.absellipse(cx,cy,rx,ry
 function placeText(m,x,y,name){m.position.x+=x;m.position.y+=y;return named(m,name);}
 function plate(p,ctx){const model=PLATE_RATIO[p.model]?p.model:'2016',w=p.width,h=p.height,t=p.thickness,k=Math.min(w/100,h/(100/PLATE_RATIO[model])),r=p.rounded?Math.min(h*.1,3.2*k):0,parts=[],rel=p.relief,emb=p.emblems!==false;
  const sh=rect(w,h,r);if(p.loop)sh.holes.push(new T.Path(circle(Math.max(1.2,k*1.8),-w/2+Math.max(3,5*k),h/2-Math.max(3,5*k)).getPoints(32)));parts.push(extrude(sh,t,0,p.baseColor,'Placa'));
- const txt=(value,mw,mh,z,color,name,x=0,y=0,stretch=true)=>{const m=fitText(value,mw,mh,z,rel,color,'condensed',ctx.font);if(stretch)m.scale.x*=p.charWidth/100;return placeText(m,x,y,name);};
+ const txt=(value,mw,mh,z,color,name,x=0,y=0,stretch=true)=>{const m=fitText(value,mw,mh,z,rel,color,'plate',ctx.font);if(stretch)m.scale.x*=p.charWidth/100;return placeText(m,x,y,name);};
  if(model==='1964'||model==='1975'){
   // Negras 1964–1994: letra de provincia + 6 dígitos en blanco. La de 1964 lleva marco blanco y caracteres chicos.
   const framed=model==='1964',letter=String(p.province||'B').slice(0,1).toUpperCase(),digits=String(p.number||'').replace(/[^0-9.]/g,'')||'0',plain=digits.replace(/\./g,'');
@@ -30,16 +30,16 @@ function plate(p,ctx){const model=PLATE_RATIO[p.model]?p.model:'2016',w=p.width,
   }else parts.push(txt(letter+' '+digits,inner,H,t,p.textColor,'Caracteres'));
  }else if(model==='1995'){
   // 1995–2016: chapa blanca, banda central negra, letras blancas, "ARGENTINA" celeste arriba y escudo a la izquierda.
-  const bandH=h*.6,bandW=w*.94,bandY=-h*.06;const band=extrude(rect(bandW,bandH,Math.min(1.5*k,bandH*.08)),p.stripeHeight,t,p.stripeColor,'Banda negra');band.position.y=bandY;parts.push(band);
-  const top=t+p.stripeHeight;parts.push(txt(p.number||'ABC 123',bandW*.9,bandH*.74,top,p.textColor,'Caracteres',0,bandY));
-  const stripTop=h/2-(h/2-(bandY+bandH/2))/2;parts.push(placeText(fitText(p.heading||'ARGENTINA',w*.34,h*.1,t,p.titleHeight,p.titleColor,'sans'),0,stripTop,'Texto superior'));
+  const bandH=h*.64,bandW=w*.955,bandY=-h*.075;const band=extrude(rect(bandW,bandH,Math.min(1.5*k,bandH*.08)),p.stripeHeight,t,p.stripeColor,'Banda negra');band.position.y=bandY;parts.push(band);
+  const top=t+p.stripeHeight;parts.push(txt(p.number||'ABC 123',bandW*.92,bandH*.8,top,p.textColor,'Caracteres',0,bandY));
+  const stripTop=h/2-(h/2-(bandY+bandH/2))/2;parts.push(placeText(fitText(p.heading||'ARGENTINA',w*.36,h*.085,t,p.titleHeight,p.titleColor,'plate-wide'),0,stripTop,'Texto superior'));
   if(emb){const ex=-w*.4,ey=stripTop,ry=h*.075,rx=ry*.78;const up=new T.Shape();up.absellipse(ex,ey,rx,ry,0,Math.PI,false,0);parts.push(extrude(up,p.titleHeight,t,p.titleColor,'Escudo (celeste)'));const dn=new T.Shape();dn.absellipse(ex,ey,rx,ry,Math.PI,Math.PI*2,false,0);parts.push(extrude(dn,p.titleHeight,t,'#ffffff','Escudo (blanco)'));parts.push(extrude(circle(ry*.28,ex,ey+ry*1.05),p.titleHeight,t,'#f2b632','Sol del escudo'));
    const seals=[];for(const y of [stripTop,-h/2+(h/2+bandY-bandH/2)/2])for(let i=-2;i<=2;i++)if(!(y===stripTop&&Math.abs(i)<2))seals.push(circle(h*.022,i*w*.2,y));parts.push(extrude(seals,Math.min(.2,p.titleHeight),t,'#d6d6d2','Sellos RNPA'));}
  }else{
   // Mercosur 2016–hoy (400 × 130 mm): fondo blanco, marco negro, franja azul con "REPUBLICA ARGENTINA", logo Mercosur y bandera.
   const margin=Math.max(.6,k*1.05);parts.push(ring(w-.1,h-.1,margin,t,p.borderHeight,p.borderColor,r));
   const bandH=h*.22,bandY=h/2-margin-bandH/2;const band=extrude(rect(w-2*margin,bandH,0),p.stripeHeight,t,p.stripeColor,'Franja azul');band.position.y=bandY;parts.push(band);
-  const top=t+p.stripeHeight;parts.push(placeText(fitText(p.heading||'REPUBLICA ARGENTINA',w*.52,bandH*.5,top,p.titleHeight,p.titleColor,'sans'),0,bandY,'Texto superior'));
+  const top=t+p.stripeHeight;parts.push(placeText(fitText(p.heading||'REPUBLICA ARGENTINA',w*.52,bandH*.5,top,p.titleHeight,p.titleColor,'plate-wide'),0,bandY,'Texto superior'));
   if(emb){const lx=-w/2+margin+bandH*.9,s=bandH*.13;parts.push(extrude([starAt(s,lx-s*1.6,bandY+s*.5),starAt(s*.9,lx,bandY+s*1.9),starAt(s,lx+s*1.7,bandY+s*.2),starAt(s*1.1,lx,bandY-s*1.4),starAt(s*.6,lx+s*.8,bandY-s*.3)],p.titleHeight,top,p.titleColor,'Logo Mercosur'));
    const fw=bandH*1.25,fh=bandH*.72,fx=w/2-margin-bandH*.25-fw/2;for(const [i,c] of [[1,'#75aadb'],[0,'#ffffff'],[-1,'#75aadb']]){const st=extrude(rect(fw,fh/3,0),p.titleHeight,top,c,'Bandera');st.position.set(fx,bandY+i*fh/3,0);parts.push(st);}parts.push(extrude(circle(fh*.12,fx,bandY),p.titleHeight+.1,top,'#f2b632','Sol de la bandera'));}
   parts.push(txt(p.number||'AB 123 CD',w*.86,h*.56,t,p.textColor,'Caracteres',0,-(margin+bandH)/2+h*.005));
